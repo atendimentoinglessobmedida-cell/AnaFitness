@@ -1,0 +1,334 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+/* Responsive controls and uploaded brand assets. */
+.brand-banner {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  margin-top: 20px;
+  border-radius: 16px;
+}
+.avatar { object-fit: cover; flex-shrink: 0; }
+.brand > div { min-width: 0; }
+.wrap .plan-day-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.plan-heading > div { min-width: 0; }
+.plan-progress-top, .row { flex-wrap: wrap; }
+.exercise-editor { margin: 12px 0 0 36px; }
+.exercise-editor summary { cursor: pointer; color: #713a8b; padding: 10px 0; }
+.edit-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.edit-fields > label { min-width: 0; }
+form .button { margin-top: 12px; }
+nav button { flex-shrink: 0; min-height: 44px; }
+@media (max-width: 400px) {
+  header { padding: 20px 16px; }
+  main { padding-left: 12px; padding-right: 12px; }
+  .brand { align-items: flex-start; gap: 12px; }
+  .avatar { width: 58px; height: 58px; }
+  h1 { font-size: 26px; }
+  .plan-hero { padding: 18px; }
+  .plan-heading { padding: 16px; }
+  .plan-day-nav { gap: 4px; }
+  .plan-day-nav button span { font-size: 9px; }
+  .exercise-editor { margin-left: 0; }
+}
+
+/* Fonts are loaded by CSS before other rules. */
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #281b35;
+  background: #f8f5fb;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+header {
+  background: linear-gradient(120deg, #39235e, #a13e9d);
+  color: white;
+  padding: 28px 22px 26px;
+}
+.wrap {
+  max-width: 1040px;
+  margin: auto;
+}
+.brand {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.avatar {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  background: #ffffff22;
+  font-size: 42px;
+  border: 1px solid #ffffff55;
+}
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+h1,
+h2,
+h3 {
+  font-family: Outfit, sans-serif;
+  margin: 5px 0 10px;
+}
+h1 {
+  font-size: 34px;
+}
+header p {
+  opacity: 0.9;
+  margin: 0;
+}
+.pill {
+  display: inline-block;
+  background: #ffffff24;
+  border-radius: 40px;
+  padding: 7px 12px;
+  font-size: 12px;
+  margin-top: 12px;
+}
+nav {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  padding: 16px 0;
+}
+nav button {
+  white-space: nowrap;
+  border: 1px solid #e9e0ef;
+  border-radius: 30px;
+  background: white;
+  padding: 11px 17px;
+  color: #5e496d;
+  font-weight: 700;
+}
+nav button.active {
+  background: #61347e;
+  color: white;
+  border-color: #61347e;
+}
+main {
+  padding: 0 20px 40px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.card {
+  background: white;
+  border: 1px solid #eee5f2;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 12px 0;
+  box-shadow: 0 6px 24px #41245608;
+}
+.metric {
+  font-size: 27px;
+  color: #753d8b;
+  font-weight: 800;
+}
+.muted {
+  color: #786c81;
+  font-size: 13px;
+}
+.button {
+  background: #793a94;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-weight: 700;
+}
+.ghost {
+  background: #f2e9f5;
+  color: #6c347d;
+}
+.days {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+}
+.days button {
+  min-width: 100px;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 13px;
+  background: white;
+}
+.days .active {
+  background: #7b408e;
+  color: white;
+}
+.exercise {
+  padding: 14px 0;
+  border-bottom: 1px solid #f0e8f4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.exercise:last-child {
+  border: 0;
+}
+.exercise input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: #7b408e;
+}
+.exercise strong {
+  display: block;
+}
+.exercise small {
+  display: block;
+  color: #82768a;
+  margin-top: 4px;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  width: 100%;
+  border: 1px solid #e5d8eb;
+  border-radius: 11px;
+  padding: 12px;
+  background: white;
+  color: #30253a;
+}
+textarea {
+  min-height: 90px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.notice {
+  background: #f3edf7;
+  padding: 14px;
+  border-radius: 12px;
+  color: #674875;
+  font-size: 13px;
+}
+.entry {
+  padding: 13px 0;
+  border-bottom: 1px solid #eee;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.tag {
+  font-size: 12px;
+  background: #f2e7f5;
+  color: #703b86;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #9a8ca2;
+  font-size: 12px;
+}
+
+
+.plan-day-nav{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.plan-day-nav button{padding:10px 1px;border-radius:12px}
+.plan-day-nav button span{font-size:9px}
+.plan-day-nav button strong{font-size:15px}
+.plan-rest{background:#f8f1fa;border:1px solid #eee0f3;border-radius:16px;padding:14px;margin:0 0 16px}
+.plan-rest strong{color:#6d397f;font-size:14px}
+.plan-rest p{font-size:12px;color:#75667d;margin:5px 0 12px}
+.plan-rest button{font-size:12px;padding:10px 13px}
+
+/* Meu Plano — mobile-first */
+.plan-hero{background:linear-gradient(130deg,#563074,#a04792 80%,#d56aa9);border-radius:24px;color:#fff;padding:24px;margin:8px 0 16px;box-shadow:0 12px 30px #703b8622}
+.plan-eyebrow,.plan-kicker{font-size:10px;letter-spacing:.13em;font-weight:800}
+.plan-hero h2{font-size:26px;line-height:1.15;margin:10px 0}
+.plan-hero p{font-size:14px;color:#f8eafa;margin:0 0 22px}
+.plan-progress-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:9px}
+.plan-track{height:8px;border-radius:20px;background:#ffffff50;overflow:hidden}
+.plan-track span{display:block;height:100%;background:#f8c7e9;border-radius:20px;transition:width .2s}
+.plan-day-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.plan-day-nav button{min-width:0;background:#fff;color:#785c89;border:1px solid #e9deef;border-radius:16px;padding:11px 4px;display:grid;gap:4px;justify-items:center}
+.plan-day-nav button span{font-size:10px;font-weight:800;letter-spacing:.07em}
+.plan-day-nav button strong{font-size:17px}
+.plan-day-nav button.selected{background:#713a8b;color:#fff;border-color:#713a8b;box-shadow:0 5px 14px #713a8b33}
+.plan-workout{background:#fff;border:1px solid #eee4f2;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px #4124560a}
+.plan-heading{padding:20px 20px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plan-kicker{color:#9d559d}
+.plan-heading h3{font-size:21px;line-height:1.2;margin:7px 0}
+.plan-heading p{font-size:12px;color:#87788e;margin:0}
+.plan-count{background:#f3e7f5;color:#743987;border-radius:12px;padding:10px;font-weight:800;white-space:nowrap}
+.plan-exercises{padding:0 12px}
+.plan-exercise{border-top:1px solid #f0e9f3;padding:15px 8px}
+.plan-exercise-main{display:flex;align-items:center;gap:13px;margin:0;cursor:pointer}
+.plan-exercise-main input{width:23px;height:23px;accent-color:#874397;flex:none}
+.plan-exercise-info{display:grid;gap:5px;min-width:0}
+.plan-exercise-info strong{font-size:14px;line-height:1.35;color:#352440}
+.plan-exercise-info small{font-size:12px;color:#82718b}
+.plan-exercise.is-done .plan-exercise-info strong{text-decoration:line-through;color:#8f8295}
+.plan-exercise-links{display:flex;gap:8px;margin:11px 0 0 36px;flex-wrap:wrap}
+.plan-exercise-links a{display:inline-flex;text-decoration:none;border-radius:9px;padding:7px 12px;background:#f6eff8;color:#713a8b;font-size:12px;font-weight:700}
+.plan-finish{background:#f7eff8;border-top:1px solid #eee1f2;padding:17px 20px;display:flex;gap:12px;align-items:center}
+.plan-finish span{font-size:23px}
+.plan-finish strong{color:#69387b;font-size:13px}
+.plan-finish p{margin:4px 0 0;color:#6d5c76;font-size:13px;line-height:1.4}
+.plan-tips{margin:16px 0;background:#fff;border:1px solid #eee4f2;border-radius:16px;padding:16px;color:#6d5279;font-size:13px;line-height:1.6}
+.plan-tips summary{font-weight:800;cursor:pointer;color:#69387b}
+@media(min-width:700px){.plan-hero{padding:30px}.plan-hero h2{font-size:31px}.plan-day-nav{max-width:560px}.plan-workout{max-width:760px}}
+
+@media (max-width: 650px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .card {
+    padding: 16px;
+  }
+}
