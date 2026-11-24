@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Peloton por dia no Meu Treino",
+    "sanity": true,
+    "viewport": "mobile",
+    "description": "Verifica referências semanais sem modificar os exercícios existentes.",
+    "covers": [
+      "Peloton corrida bike core yoga",
+      "core e yoga 10 a 15 minutos",
+      "sete dias",
+      "preservação de cargas e checklist"
+    ],
+    "steps": [
+      "Abrir Meu Treino e selecionar SEG",
+      "Verificar links Bike e Core Peloton",
+      "Selecionar TER, QUA, QUI, SEX, SÁB e DOM e conferir referências",
+      "Conferir que cargas, séries, repetições e checklist permanecem editáveis"
+    ],
+    "expected": "Cada dia exibe links Peloton apropriados e o treino original continua intacto."
+  },
+  {
+    "name": "Registros existentes preservados",
+    "viewport": "desktop",
+    "description": "Verifica preservação do histórico e descanso flexível.",
+    "covers": [
+      "histórico",
+      "descanso",
+      "persistência"
+    ],
+    "steps": [
+      "Abrir Meu Treino e selecionar DOM",
+      "Alterar descanso e recarregar",
+      "Abrir histórico de atividades"
+    ],
+    "expected": "Descanso persiste e registros anteriores continuam acessíveis."
+  }
+]
