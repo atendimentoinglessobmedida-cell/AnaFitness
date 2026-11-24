@@ -1,0 +1,16 @@
+{
+  "name": "AnaFitness — Ana Tassi",
+  "short_name": "AnaFitness",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f5fb",
+  "theme_color": "#793a94",
+  "icons": [
+    {
+      "src": "/resources/fitness46-icon.png",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
