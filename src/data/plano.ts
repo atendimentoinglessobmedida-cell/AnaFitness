@@ -1,4 +1,5 @@
-const weeklyPlan = [
+export type PlanDay = [string, string, string[][], string];
+const weeklyPlan: PlanDay[] = [
   [
     "Segunda",
     "Inferiores A + bicicleta",
@@ -249,7 +250,7 @@ const novemberPlan = [
   ['2026-11-30', 'Bike Indoor pela manhã (se houver) + avaliação mensal — confirmar']
 ];
 const originalAnaPlan=weeklyPlan.map(d=>d[2].map(x=>[...x]));
-const anaCustom=[
+const anaCustom: [string,string[][]][] = [
  ['Superiores + bike · realizado',[...weeklyPlan[1][2].slice(0,6),['Bicicleta ergométrica — cardio','15–25 min, conforme realizado']]],
  ['Pernas A',[...weeklyPlan[0][2].slice(0,6),['Panturrilha na máquina','2 × 15']]],
  ['Superiores + bike',[...weeklyPlan[4][2].slice(0,7),['Bicicleta ergométrica — cardio','12–20 min, leve']]],
@@ -290,7 +291,7 @@ for(const d of [0,2]){
 // Adicionar apenas variações ausentes; nunca duplicar os já presentes
 // (hip thrust, glúteo máquina, cadeira abdutora, agachamento goblet).
 // Todas são opções de SUBSTITUIÇÃO, não volume obrigatório adicional.
-const adrianOptions=[
+const adrianOptions: [number,string,string][] = [
  [1,'Agachamento búlgaro com apoio','2 × 8 por perna; substituir agachamento ou leg press; equilíbrio e amplitude confortáveis'],
  [1,'Levantamento terra sumô com halter','2 × 10; substituir exercício dominante de quadril; carga leve'],
  [1,'Step-up em caixa baixa','2 × 8 por perna; substituir agachamento; apoio firme'],
@@ -307,7 +308,7 @@ for(const d of [0,2]) weeklyPlan[d][2] = weeklyPlan[d][2].filter(x=>x[0] !== 'El
 const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28'];
 const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa'];
 
-const referenceLoads = {
+const referenceLoads: Record<string,[number,string]> = {
   'Leg press 45°': [40, 'kg adicionados no total, sem o carrinho'],
   'Leg press com posição confortável': [40, 'kg adicionados no total, sem o carrinho'],
   'Hip thrust na máquina': [20, 'kg indicados na máquina'],
