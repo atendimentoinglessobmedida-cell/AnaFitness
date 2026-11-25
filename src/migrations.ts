@@ -1,10 +1,10 @@
 import { weeklyPlan, originalAnaPlan, weeks, type PlanDay } from './data/plano';
 export const SCHEMA_VERSION = 2;
 const firstWeek = weeks[0];
-type Row = readonly string[];
+type Row = readonly (string | undefined)[];
 type Data = Record<string, any>;
 export const exerciseId = (name: string) => encodeURIComponent(name.normalize('NFC').trim().toLocaleLowerCase('pt-BR'));
-export const rowId = (row: Row) => row[2] || 'plan-' + exerciseId(row[0]);
+export const rowId = (row: Row) => row[2] || 'plan-' + exerciseId(row[0] ?? '');
 export const stableKey = (week: string, day: number, row: Row) => week+':'+day+':'+rowId(row);
 export function planForWeek(index: number): PlanDay[] {
  return index===0?weeklyPlan:weeklyPlan.map((d,i): PlanDay=>{
@@ -53,7 +53,7 @@ export function migrateState(input: Data): Data {
  };
  for(const [key,value] of Object.entries(state.exerciseEdits)){
   const r=resolve(key),v=value as Data;
-  if(!r||typeof v?.name!=='string'||exerciseId(v.name)!==exerciseId(r.row[0])||Object.hasOwn(edits,r.key)){unresolvedEdits[key]=value;continue;}
+  if(!r||typeof v?.name!=='string'||exerciseId(v.name)!==exerciseId(r.row[0] ?? '')||Object.hasOwn(edits,r.key)){unresolvedEdits[key]=value;continue;}
   edits[r.key]=value;mapped[r.legacy]=r.key;
  }
  for(const [key,value] of Object.entries(state.weekChecks)){
