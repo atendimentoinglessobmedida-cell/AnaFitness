@@ -25,7 +25,7 @@ export function renderPlano(v: HTMLElement) {
     const week = weekKey();
     const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
     const planDates=datesForWeek(); const plan=activePlan();
-    const count = plan.reduce((sum, day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
+    const count = plan.reduce((sum, _day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
     const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[editKey(di,ei)]).length), 0);
     const di = selectedPlanDay;
     const [day, title, , finish] = plan[di];
@@ -33,7 +33,7 @@ export function renderPlano(v: HTMLElement) {
     const dayCompleted = items.filter((_, ei) => state.weekChecks[editKey(di,ei)]).length;
     v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===weeks.length-1?'disabled':''}>Próxima →</button></div><p>${phases[weekIndex]} · cargas editáveis, descanso flexível e registros por semana.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
       <details class="ana-week-help"><summary>Cargas de referência e segurança</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
-      <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
+      <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([_d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
       <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></details>
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
       <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = editKey(di,ei); const checked = !!state.weekChecks[key];
@@ -43,7 +43,7 @@ export function renderPlano(v: HTMLElement) {
         const defaultInterval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
         const interval=edit.interval||defaultInterval;
         const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
-        const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
+        const reference = ei < plan[di][2].length ? referenceLoads[name as keyof typeof referenceLoads] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
         const load = hasSavedLoad ? edit.load : (reference ? String(reference[0]) : '');
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
