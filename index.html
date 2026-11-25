@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AnaFitness — Ana Tassi</title>
     <link rel="icon" type="image/png" href="/resources/fitness46-icon.png">
-    <link rel="apple-touch-icon" href="/resources/fitness46-icon.png">
+    <link rel="apple-touch-icon" href="/resources/icon-192.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#793a94">
     <link rel="stylesheet" href="./src/styles.css" />
@@ -13,5 +13,6 @@
   <body>
     <div id="app"></div>
     <script type="module" src="./src/main.ts"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.warn));</script>
   </body>
 </html>
