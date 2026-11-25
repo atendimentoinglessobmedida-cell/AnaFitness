@@ -337,6 +337,7 @@ function previousExercise(name){
  if(!result.reps&&norm==='panturrilha na maquina')result.reps='15';
  if(norm.includes('abdominal')&&norm.includes('supra')){result.sets='3';result.reps='20';}
  if(norm==='cadeira abdutora'&&ranked.length&&ranked[0].week===weeks[0]){const loads=ranked.filter(x=>x.week===weeks[0]).map(x=>Number(x.v.load)).filter(x=>x>0);if(loads.length)result.load=String(Math.min(...loads));}
+ result.previousCompleted=!!ranked[0]?.done;
  return result;
 }
 
@@ -542,7 +543,10 @@ function pelotonDayHTML(di) {
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
         name = edit.name || name;
         dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
+        const progression=weekKey()>='2026-11-30'&&weekKey()<='2026-12-21'&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
+        const nextReps=Number(prior?.reps)<15?String(Number(prior?.reps)+1):'12';
         return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
+         ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: avaliar o menor incremento disponível na mesma máquina e retornar a 12 repetições.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" value="${nextReps}" required></label><label>Carga (kg)<input name="load" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
         <details class="exercise-editor"><summary>✎ Editar séries, repetições, carga e descanso</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
@@ -666,6 +670,14 @@ document.addEventListener('submit', e => {
   const form = e.target;
   if (form.id === 'health-metric-form') {e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());(state.healthMetrics ||= []).push(d);save();render();return;}
   if (form.id === 'lipedema-form') { e.preventDefault(); const d=Object.fromEntries(new FormData(form).entries()); (state.lipedemaLogs ||= []).push(d);save();render();return; }
+  if(form.matches('[data-progression]')){
+    e.preventDefault();
+    if(!form.reportValidity())return;
+    const values=Object.fromEntries(new FormData(form).entries());
+    values.dose=values.sets+' × '+values.reps;
+    state.exerciseEdits[form.dataset.progression]=values;
+    save();render();return;
+  }
   if (form.matches('[data-exercise-edit]')) {
     e.preventDefault();
     state.exerciseEdits[form.dataset.exerciseEdit] = Object.fromEntries(new FormData(form).entries());
