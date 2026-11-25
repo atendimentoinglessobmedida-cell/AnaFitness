@@ -1,3 +1,4 @@
+import { refreshExercise } from './exerciseRender';
 import { state, save, base } from './state';
 import { backup, saveStoredState, exportBackup, confirmBackupExport } from './backup';
 import { migrateState, newExtraId } from './migrations';
@@ -64,13 +65,13 @@ document.addEventListener('submit', e => {
     const values=formValues(form);
     values.dose=values.sets+' × '+values.reps;
     state.exerciseEdits[form.dataset.progression!]=values;
-    save();render();return;
+    save();refreshExercise(form);return;
   }
   if (form.matches('[data-exercise-edit]')) {
     e.preventDefault();
     state.exerciseEdits[form.dataset.exerciseEdit!] = formValues(form);
     save();
-    render();
+    refreshExercise(form);
     return;
   }
   if (form.id === 'add-exercise-form') {
