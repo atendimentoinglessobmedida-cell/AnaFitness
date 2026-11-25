@@ -2,6 +2,7 @@ import { state } from '../state';
 import { esc } from '../utils';
 import { weeklyPlan, weeks, phases, referenceLoads, weekGoals } from '../data/plano';
 import { suggestedLoad } from '../progression';
+import { moverHTML } from './mover';
 import { weekIndex, selectedPlanDay, weekKey, datesForWeek, defaultRest, restSetting, goalPct, isDeload, goalLoad, activePlan, editKey, planForDay, previousExercise } from '../planState';
 const PELOTON_WEEKLY = [
   [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Andy Speer','https://www.onepeloton.com/app']],
@@ -46,6 +47,7 @@ export function renderPlano(v: HTMLElement) {
       <details class="ana-week-help"><summary>Cargas de referência e segurança · ver mais</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
       <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([_d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong>${isToday(i)?'<small aria-label="Hoje">Hoje</small>':''}</button>`).join('')}</div>
       <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button>${[0,2,4].includes(restDay) ? '<p class="notice">Este descanso cai em dia de aula (bike seg/qua, funcional sex à noite). Confirme se quer mesmo faltar.</p>' : ''}<p class="muted">Descanso padrão das próximas semanas:</p><div style="display:flex;gap:6px;flex-wrap:wrap">${[['0','Segunda'],['4','Sexta'],['-1','Sem descanso fixo'],['auto','Automático']].map(([n,l]) => { const cur = restSetting(); const on = n === 'auto' ? cur === null : cur === Number(n); return '<button type="button" data-default-rest="'+n+'" class="button '+(on?'':'ghost')+'">'+(on?'✓ ':'')+l+'</button>'; }).join('')}</div></details>
+      ${moverHTML(di, plan)}
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
       <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = editKey(di,ei); const checked = !!state.weekChecks[key];
         const ownEdit=state.exerciseEdits[editKey(di,ei)];

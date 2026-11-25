@@ -6,6 +6,7 @@ import { renderNovembro } from './views/novembro';
 import { renderCiclo } from './views/ciclo';
 import { renderHoje, registerHoje } from './views/hoje';
 import { registerEvolucao } from './views/evolucaoCharts';
+import { registerMover } from './views/mover';
 import { renderVideos } from './views/videos';
 import { renderAlimentacao } from './views/alimentacao';
 import { renderEvolucao } from './views/evolucao';
@@ -118,5 +119,6 @@ function render() {
 }
 registerHoje(render);
 registerEvolucao(render);
+registerMover(render);
 registerEvents({render,weekKey,defaultRest,extraKey,anaNavHistory,shiftWeek,selectDay,getSelectedDay});
 render();
