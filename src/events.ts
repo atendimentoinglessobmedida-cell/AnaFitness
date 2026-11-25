@@ -1,6 +1,8 @@
 import { state, save, base } from './state';
 import { backup, saveStoredState, exportBackup, confirmBackupExport } from './backup';
 import { migrateState, newExtraId } from './migrations';
+import type { Activity, Meal, Measurement, HealthNote, HealthMetric, Profile } from './types';
+const formValues = (form: HTMLFormElement): Record<string,string> => Object.fromEntries(Array.from(new FormData(form).entries(), ([key,value])=>[key,String(value)]));
 export interface EventContext {
  render: () => void;
  weekKey: () => string;
@@ -36,7 +38,7 @@ document.addEventListener('click', e => {
   if (t.dataset.delete) {
     const [k, i] = t.dataset.delete.split(':');
     if (confirm('Excluir este registro?')) {
-      state[k].splice(Number(i), 1);
+      if(k==='workouts'||k==='meals'||k==='measurements'||k==='notes')state[k].splice(Number(i), 1);
       save();
       render();
     }
@@ -54,26 +56,26 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   const form = e.target;
   if (!(form instanceof HTMLFormElement)) return;
-  if (form.id === 'health-metric-form') {e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());(state.healthMetrics ||= []).push(d);save();render();return;}
-  if (form.id === 'lipedema-form') { e.preventDefault(); const d=Object.fromEntries(new FormData(form).entries()); (state.lipedemaLogs ||= []).push(d);save();render();return; }
+  if (form.id === 'health-metric-form') {e.preventDefault();const d=formValues(form);(state.healthMetrics ||= []).push(d as unknown as HealthMetric);save();render();return;}
+  if (form.id === 'lipedema-form') { e.preventDefault(); const d=formValues(form); (state.lipedemaLogs ||= []).push(d);save();render();return; }
   if(form.matches('[data-progression]')){
     e.preventDefault();
     if(!form.reportValidity())return;
-    const values=Object.fromEntries(new FormData(form).entries());
+    const values=formValues(form);
     values.dose=values.sets+' × '+values.reps;
     state.exerciseEdits[form.dataset.progression!]=values;
     save();render();return;
   }
   if (form.matches('[data-exercise-edit]')) {
     e.preventDefault();
-    state.exerciseEdits[form.dataset.exerciseEdit!] = Object.fromEntries(new FormData(form).entries());
+    state.exerciseEdits[form.dataset.exerciseEdit!] = formValues(form);
     save();
     render();
     return;
   }
   if (form.id === 'add-exercise-form') {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(form).entries());
+    const data = formValues(form);
     if (!String(data.name).trim() || !String(data.dose).trim()) return;
     (state.extraExercises[extraKey(getSelectedDay())] ||= []).push([String(data.name).trim(), String(data.dose).trim(), newExtraId()]);
     save();
@@ -91,9 +93,12 @@ document.addEventListener('submit', e => {
   const key = map[form.id as keyof typeof map];
   if (!key) return;
   e.preventDefault();
-  const d = Object.fromEntries(new FormData(form).entries());
-  if (key === 'profile') state.profile = d;
-  else state[key].push(d);
+  const d = formValues(form);
+  if (key === 'profile') state.profile = d as unknown as Profile;
+  else if(key==='workouts')state.workouts.push(d as unknown as Activity);
+  else if(key==='meals')state.meals.push(d as unknown as Meal);
+  else if(key==='measurements')state.measurements.push(d as unknown as Measurement);
+  else if(key==='notes')state.notes.push(d as unknown as HealthNote);
   save();
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
