@@ -3,6 +3,7 @@ import { renderLipedema } from './views/lipedema';
 import { renderInicio } from './views/inicio';
 import { renderAtividade } from './views/atividade';
 import { renderNovembro } from './views/novembro';
+import { renderCiclo } from './views/ciclo';
 import { renderVideos } from './views/videos';
 import { renderAlimentacao } from './views/alimentacao';
 import { renderEvolucao } from './views/evolucao';
@@ -27,6 +28,7 @@ const tabs = [
   ['plano', 'Meu Treino'],
   ['lipedema', '💜 Lipedema'],
   ['novembro', 'Novembro 2026'],
+  ['ciclo', 'Plano Dez–Fev'],
   ['videos', 'Vídeos We Flow'],
   ['spotify', 'Spotify Fitness'],
   ['alimentacao', 'Alimentação'],
@@ -60,6 +62,7 @@ function render() {
 
   if (state.tab === 'plano') renderPlano(v!);
   if (state.tab === 'novembro') renderNovembro(v!);
+  if (state.tab === 'ciclo') renderCiclo(v!);
 
 
   if (state.tab === 'videos') renderVideos(v!);

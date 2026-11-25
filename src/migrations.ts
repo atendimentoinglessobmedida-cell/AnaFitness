@@ -1,4 +1,4 @@
-import { weeklyPlan, originalAnaPlan, weeks, type PlanDay } from './data/plano';
+import { weeklyPlan, originalAnaPlan, weeks, weekGoals, type PlanDay } from './data/plano';
 export const SCHEMA_VERSION = 2;
 const firstWeek = weeks[0];
 type Row = readonly (string | undefined)[];
@@ -12,7 +12,7 @@ export function planForWeek(index: number): PlanDay[] {
  const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);
  if(i===4)items[items.length-1]=['Funcional de baixo impacto (se houver)','15–20 min, substitui cardio'];
  if(i===5||i===6)items[0]=['Caminhada ou bicicleta confortável','15–25 min, ritmo conversável'];
- return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+(index===6?'Reduza volume e intensidade.':index===3||index===4?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
+ return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+((weekGoals[index]?.[2]??1)<1?'Reduza volume e intensidade.':index>=3?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
  });
 }
 export function newExtraId(){return 'extra-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}

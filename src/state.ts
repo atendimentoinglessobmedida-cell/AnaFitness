@@ -46,6 +46,7 @@ state.tab = 'plano';
 state.exerciseEdits ||= {};
 state.extraExercises ||= {};
 state.weekRestDays ||= {};
+state.settings ||= {};
 if(state.schemaVersion!==SCHEMA_VERSION){
  try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated as AppState; }
  catch(error){stopUnsafeOperation(error);}

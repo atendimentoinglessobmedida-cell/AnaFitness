@@ -19,6 +19,13 @@ document.addEventListener('change', e => { if (e.target instanceof HTMLInputElem
 document.addEventListener('click', e => {
   const t = e.target instanceof Element ? e.target.closest('button') : null;
   if (!t) return;
+  if (t.dataset.defaultRest !== undefined) {
+    state.settings ||= {};
+    if (t.dataset.defaultRest === 'auto') delete state.settings.defaultRest; else state.settings.defaultRest = Number(t.dataset.defaultRest);
+    save();
+    render();
+    return;
+  }
   if (t.dataset.restDay !== undefined) {
     const week = weekKey();
     const currentRest = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();

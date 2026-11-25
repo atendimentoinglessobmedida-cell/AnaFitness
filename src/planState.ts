@@ -1,12 +1,16 @@
 import { state } from './state';
-import { weeks } from './data/plano';
+import { weeks, weekGoals, loadAt } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 export let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
 export let selectedPlanDay=(todayLocal.getDay()+6)%7;
 export const weekKey =()=>weeks[weekIndex];
 export const datesForWeek =()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});});
-export const defaultRest =()=>weekIndex===0?4:weekIndex===1?0:6;
+export const restSetting =():number|null=>{const v=state.settings?.defaultRest;return Number.isInteger(v)?(v as number):null;};
+export const defaultRest =()=>restSetting()??(weekIndex===0?4:weekIndex===1?0:6);
+export const goalPct =()=>weekGoals[weekIndex]?.[2]??1;
+export const isDeload =()=>goalPct()<1;
+export const goalLoad =(base:number)=>weekIndex===0?base:loadAt(base,goalPct());
 export const activePlan =()=>planForWeek(weekIndex);
 export const editKey =(di:number,ei:number)=>stableKey(weekKey(),di,planForDay(di)[ei]);
 export const extraKey =(di:number)=>weekIndex===0?String(di):weekKey()+':'+di;

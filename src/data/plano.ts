@@ -305,8 +305,27 @@ for(const [day,name,dose] of adrianOptions){
 for(const day of [1,3])weeklyPlan[day][3]+=' Exercícios do carrossel Adrian Lubenow são alternativas de substituição: escolha no máximo um movimento equivalente com o personal, sem somar todos à sessão. Respeite dor, inchaço e recuperação.';
 // Retirar elevação lateral isolada dos dois dias de superiores; manter a versão combinada.
 for(const d of [0,2]) weeklyPlan[d][2] = weeklyPlan[d][2].filter(x=>x[0] !== 'Elevação lateral leve');
-const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28'];
-const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa'];
+const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25','2027-02-01','2027-02-08','2027-02-15','2027-02-22'];
+const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa','Retomada de janeiro','Progressão','Consolidação','Fortalecimento','Recuperação (deload)','Retomada de fevereiro','Progressão','Avaliação'];
+// Metas por semana: [séries nos principais, repetições, fator sobre a carga-base, orientação]
+type WeekGoal = [sets:number, reps:string, factor:number, note:string];
+const weekGoals: (WeekGoal|null)[] = [null,
+ [2,'10–12',1,'Retomada: cargas-base, técnica e 2–3 repetições em reserva.'],
+ [2,'10–12',1,'Adaptação: mantenha as cargas-base; se tolerou bem, passe a 3 séries nos principais.'],
+ [3,'10–12',1,'Chegue a 12 repetições em todas as séries antes de subir a carga.'],
+ [3,'10–12',1.1,'Primeira subida (≈ +10%), só onde fez 12 repetições em duas sessões seguidas.'],
+ [2,'10–12',1.1,'Manutenção de fim de ano: mesma carga, 2 séries, sem buscar o limite.'],
+ [2,'12–15',0.8,'Recuperação: cargas ≈ 20% menores, mais mobilidade e caminhada.'],
+ [3,'10–12',1.1,'Retomada de janeiro: volte a 3 séries com a carga tolerada em dezembro.'],
+ [3,'10–12',1.15,'Suba o menor degrau onde completou 12 repetições.'],
+ [3,'10–12',1.15,'Consolide a técnica; não force a subida se houver cansaço.'],
+ [3,'10–12',1.2,'Segunda subida (≈ +20% sobre a base), só se estiver confortável.'],
+ [2,'12–15',0.9,'Recuperação: cargas ≈ 10% menores, 2 séries.'],
+ [3,'10–12',1.2,'Retomada do bloco de fevereiro: volte ao nível de 25/01.'],
+ [3,'10–12',1.25,'Terceira subida (≈ +25%), apenas onde completou 12 repetições.'],
+ [3,'10–12',1.25,'Avaliação: repita as cargas de 15/02, registre medidas e reavalie metas com o personal.']
+];
+const loadAt=(base:number,factor:number)=>{if(factor===1)return base;const step=base>=12?2.5:1;return Math.max(step,Math.round(base*factor/step)*step);};
 
 const referenceLoads: Record<string,[number,string]> = {
   'Leg press 45°': [40, 'kg adicionados no total, sem o carrinho'],
@@ -333,4 +352,4 @@ const referenceLoads: Record<string,[number,string]> = {
 };
 
 
-export { weeklyPlan, novemberPlan, originalAnaPlan, weeks, phases, referenceLoads };
+export { weeklyPlan, novemberPlan, originalAnaPlan, weeks, phases, referenceLoads, weekGoals, loadAt };
