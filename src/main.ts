@@ -1,20 +1,15 @@
 import './styles.css';
 import { backup, loadStoredState, saveStoredState, exportBackup, exportOriginalData, confirmBackupExport, shouldRemindBackup, getLastExportDate } from './backup';
-import { weeklyPlan, novemberPlan, originalAnaPlan, weeks, phases, referenceLoads } from './data/plano';
+import { novemberPlan, weeks, phases, referenceLoads } from './data/plano';
+import { migrateState, planForWeek, stableKey, newExtraId, SCHEMA_VERSION } from './migrations';
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
 let selectedPlanDay=(todayLocal.getDay()+6)%7;
 const weekKey=()=>weeks[weekIndex];
 const datesForWeek=()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});});
 const defaultRest=()=>weekIndex===0?4:weekIndex===1?0:6;
-const activePlan=()=>weekIndex===0?weeklyPlan:weeklyPlan.map((d,i)=>{
- const source=i===4?weeklyPlan[0]:d;
- const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);
- if(i===4){items[items.length-1]=['Funcional de baixo impacto (se houver)','15–20 min, substitui cardio'];}
- if(i===5||i===6){items[0]=['Caminhada ou bicicleta confortável','15–25 min, ritmo conversável'];}
- return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+(weekIndex===6?'Reduza volume e intensidade.':weekIndex===3||weekIndex===4?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
-});
-const editKey=(di,ei)=>weekIndex===0?di+':'+ei:weekKey()+':'+di+':'+ei;
+const activePlan=()=>planForWeek(weekIndex);
+const editKey=(di,ei)=>stableKey(weekKey(),di,planForDay(di)[ei]);
 const extraKey=di=>weekIndex===0?String(di):weekKey()+':'+di;
 const normalizedExercise=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function previousExercise(name){
@@ -22,7 +17,7 @@ function previousExercise(name){
  const norm=normalizedExercise(name);
  const candidates=Object.entries(state.exerciseEdits||{}).filter(([k,v])=>v&&normalizedExercise(v.name)===norm&&(!/^\d{4}-/.test(k)||k.slice(0,10)<weekKey()));
  const ranked=candidates.map(([k,v],i)=>({v,k,week:/^\d{4}-/.test(k)?k.slice(0,10):weeks[0],i,done:!!state.weekChecks[/^\d{4}-/.test(k)?k:weeks[0]+':'+k]})).sort((a,b)=>b.week.localeCompare(a.week)||Number(b.done)-Number(a.done)||b.i-a.i);
- const archived=Object.values(state.anaPreviousWeekBackup?.exerciseEdits||{}).find(v=>normalizedExercise(v.name)===norm);
+ const archived=Object.values({...state.anaPreviousWeekBackup?.exerciseEdits,...state.legacyHistoryV1?.unresolvedEdits}).find(v=>normalizedExercise(v.name)===norm);
  const previous=ranked[0]?.v||archived;
  if(!previous)return undefined;
  const result={...previous};
@@ -78,24 +73,10 @@ state.tab = 'plano';
 state.exerciseEdits ||= {};
 state.extraExercises ||= {};
 state.weekRestDays ||= {};
-if(!state.anaScheduleNov17Applied){
- try { backup('migration'); } catch(error) { stopUnsafeOperation(error); }
- const old={...state.exerciseEdits},checks={...state.weekChecks};
- state.anaPreviousWeekBackup={exerciseEdits:old,weekChecks:Object.fromEntries(Object.entries(checks).filter(([k])=>k.startsWith('2026-11-16:')))};
- const next={...old},nextChecks={...checks};
- for(let d=0;d<7;d++)for(let j=0;j<weeklyPlan[d][2].length;j++){
-  const name=weeklyPlan[d][2][j][0],sources=[];
-  originalAnaPlan.forEach((rows,od)=>rows.forEach((x,oj)=>{if(x[0]===name)sources.push([od,oj]);}));
-  const source=sources.find(([od,oj])=>old[od+':'+oj])||sources[0];
-  const key=d+':'+j,check='2026-11-16:'+d+':'+j;
-  if(source&&old[source[0]+':'+source[1]])next[key]={...old[source[0]+':'+source[1]]};else delete next[key];
-  if(sources.some(([od,oj])=>checks['2026-11-16:'+od+':'+oj]))nextChecks[check]=true;else delete nextChecks[check];
- }
- state.exerciseEdits=next;state.weekChecks=nextChecks;state.weekRestDays['2026-11-16']=4;
- state.anaScheduleNov17Applied=true;try { saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
+if(state.schemaVersion!==SCHEMA_VERSION){
+ try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated; }
+ catch(error){stopUnsafeOperation(error);}
 }
-
-
 const planForDay = di => [...activePlan()[di][2], ...(state.extraExercises[extraKey(di)] || [])];
 const save = () => {
  if(storageBlocked)throw new Error('Gravação bloqueada.');
@@ -134,7 +115,7 @@ const spotify46 = [
 ];
 const spotify46HTML=()=>'<h2>Spotify Fitness · aulas opcionais</h2><div class="notice">Playlists específicas enviadas por você, com links diretos. Escolha conforme sua preferência e intensidade do treino. Em caso de piora de dor ou inchaço, interrompa e consulte profissional.</div>'+spotify46.filter(x=>x.url.includes('/playlist/')).map(x=>'<div class="card"><h3>'+esc(x.name)+'</h3><p><strong>'+esc(x.when)+'</strong></p><p>'+esc(x.note)+'</p><p><a class="button" href="'+x.url+'" target="_blank" rel="noopener noreferrer">Abrir playlist no Spotify ↗</a></p></div>').join('');
 function rewards46(){
- const checks=Object.entries(state.weekChecks||{}).filter(([k,v])=>v);const weeks={};checks.forEach(([k])=>{const w=k.split(':')[0];(weeks[w]||=new Set()).add(k.split(':')[1]);});
+ const checks=Object.entries({...state.legacyHistoryV1?.unresolvedChecks,...state.weekChecks}).filter(([k,v])=>v);const weeks={};checks.forEach(([k])=>{const w=k.split(':')[0];(weeks[w]||=new Set()).add(k.split(':')[1]);});
  const completedDays=Object.values(weeks).reduce((n,s)=>n+s.size,0);
  const weekly=Object.values(weeks).filter(s=>s.size>=6).length;
  const xp=completedDays*50+weekly*100;
@@ -207,17 +188,17 @@ function pelotonDayHTML(di) {
     const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
     const planDates=datesForWeek(); const plan=activePlan();
     const count = plan.reduce((sum, day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
-    const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length), 0);
+    const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[editKey(di,ei)]).length), 0);
     const di = selectedPlanDay;
     const [day, title, , finish] = plan[di];
     const items = planForDay(di);
-    const dayCompleted = items.filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length;
+    const dayCompleted = items.filter((_, ei) => state.weekChecks[editKey(di,ei)]).length;
     v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===weeks.length-1?'disabled':''}>Próxima →</button></div><p>${phases[weekIndex]} · cargas editáveis, descanso flexível e registros por semana.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
       <details class="ana-week-help"><summary>Cargas de referência e segurança</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
       <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
       <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></details>
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
-      <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = week + ':' + di + ':' + ei; const checked = !!state.weekChecks[key];
+      <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = editKey(di,ei); const checked = !!state.weekChecks[key];
         const ownEdit=state.exerciseEdits[editKey(di,ei)];
         const prior=previousExercise(name);
         const edit=ownEdit||prior||{};
@@ -310,7 +291,7 @@ function pelotonDayHTML(di) {
         .join('') || '<p class="muted">Nenhum registro ainda.</p>'
     }</div><section class="card"><h3>Comparativo de exames, sono, dieta e medidas</h3><p class="muted">Registre valores e compare a evolução do mesmo indicador entre datas. Comparação numérica não equivale a diagnóstico.</p><form id="health-metric-form"><label>Categoria<select name="category"><option>Exames</option><option>Sono</option><option>Dieta</option><option>Medidas</option></select></label><label>Indicador<input name="name" placeholder="Ex.: LDL, horas dormidas, água, cintura" required></label><div class="fields"><label>Valor<input name="value" type="number" step="any" required></label><label>Unidade<input name="unit" placeholder="mg/dL, h, L, cm" required></label></div><label>Data<input name="date" type="date" value="${date()}" required></label><label>Observações<textarea name="notes" placeholder="Jejum, sono, alimentação, contexto..."></textarea></label><button class="button" type="submit">Salvar indicador</button></form></section><section class="card"><h3>Histórico comparativo</h3>${(state.healthMetrics||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{const older=(state.healthMetrics||[]).filter(y=>y.name.toLowerCase()===x.name.toLowerCase()&&y.unit===x.unit&&y.date<x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const delta=older?' · Diferença para '+esc(older.date)+': '+(Number(x.value)-Number(older.value)).toFixed(2)+' '+esc(x.unit):'';return '<div class="entry"><strong>'+esc(x.category)+' · '+esc(x.name)+': '+esc(x.value)+' '+esc(x.unit)+'</strong><p>'+esc(x.date)+delta+'</p><small>'+esc(x.notes)+'</small></div>'}).join('')||'<p class="muted">Nenhum indicador registrado.</p>'}</section><p class="notice">O aplicativo não substitui profissionais de saúde. Seus dados ficam apenas no navegador usado, sem sincronização ou criptografia clínica.</p>`;
   if (state.tab === 'perfil')
-    v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3>${shouldRemindBackup()?'<div class="notice">Recomendamos exportar uma cópia dos seus dados pelo menos uma vez por mês.</div>':''}<p class="muted">Último backup confirmado: ${esc(getLastExportDate())}</p><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
+    v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3>${state.legacyHistoryV1 && (Object.keys(state.legacyHistoryV1.unresolvedEdits||{}).length+Object.keys(state.legacyHistoryV1.unresolvedChecks||{}).length)>0?'<p class="notice">Registros históricos sem correspondência segura foram preservados no backup JSON, sem atribuição a outro exercício.</p>':''}${shouldRemindBackup()?'<div class="notice">Recomendamos exportar uma cópia dos seus dados pelo menos uma vez por mês.</div>':''}<p class="muted">Último backup confirmado: ${esc(getLastExportDate())}</p><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-plan-check]')) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); } });
 document.addEventListener('click', e => {
@@ -374,7 +355,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form).entries());
     if (!String(data.name).trim() || !String(data.dose).trim()) return;
-    (state.extraExercises[extraKey(selectedPlanDay)] ||= []).push([String(data.name).trim(), String(data.dose).trim()]);
+    (state.extraExercises[extraKey(selectedPlanDay)] ||= []).push([String(data.name).trim(), String(data.dose).trim(), newExtraId()]);
     save();
     render();
     return;
@@ -416,7 +397,7 @@ document.addEventListener('change', async e => {
     if (!confirm('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
     const restored = {...structuredClone(base), ...data, tab:'inicio', exerciseEdits:data.exerciseEdits || {}, extraExercises:data.extraExercises || {}, weekRestDays:data.weekRestDays || {}};
     backup('import');
-    saveStoredState(restored);
+    saveStoredState(migrateState(restored));
     location.reload();
   } catch (err) {
     alert('Não foi possível importar: ' + (err instanceof Error ? err.message : 'arquivo inválido'));
