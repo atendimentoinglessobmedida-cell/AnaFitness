@@ -2,10 +2,13 @@ import { state, save } from '../state';
 import { esc } from '../utils';
 import { referenceLoads } from '../data/plano';
 import { activePlan, editKey, planForDay, previousExercise, goalLoad, getSelectedDay } from '../planState';
-import type { ExerciseEdit } from '../types';
+import type { ExerciseEdit, Feeling } from '../types';
+import { suggestedLoad, logSession } from '../progression';
+import { weekKey } from '../planState';
+import { date } from '../utils';
 
 const SK = 'fitness46-hoje-sessao';
-interface Session { sets: Record<string, number>; skip: Record<string, boolean>; }
+interface Session { sets: Record<string, number>; skip: Record<string, boolean>; fb?: string | null; }
 const readSession = (): Session => {
   try { const s = JSON.parse(sessionStorage.getItem(SK) || 'null'); if (s && s.sets && s.skip) return s as Session; } catch { /* sessão nova */ }
   return { sets: {}, skip: {} };
@@ -14,7 +17,7 @@ const writeSession = (s: Session) => { try { sessionStorage.setItem(SK, JSON.str
 
 let restEnd = 0;
 
-interface Info { ei: number; key: string; name: string; dose: string; sets: number; reps: string; load: string; unit: string; interval: string; strength: boolean; done: boolean; base: ExerciseEdit; }
+interface Info { why: string; ei: number; key: string; name: string; dose: string; sets: number; reps: string; load: string; unit: string; interval: string; strength: boolean; done: boolean; base: ExerciseEdit; }
 function info(di: number, ei: number): Info {
   const rows = planForDay(di);
   const [rawName, rawDose] = rows[ei];
@@ -24,7 +27,8 @@ function info(di: number, ei: number): Info {
   const edit: ExerciseEdit = own || prior || {};
   const reference = ei < activePlan()[di][2].length ? referenceLoads[rawName] : undefined;
   const hasLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
-  const load = hasLoad ? String(edit.load ?? '') : (reference ? String(goalLoad(reference[0])) : '');
+  const sug = !own ? suggestedLoad(edit.name || rawName) : undefined;
+  const load = sug ? String(sug.load) : (hasLoad ? String(edit.load ?? '') : (reference ? String(goalLoad(reference[0])) : ''));
   const unit = edit.loadUnit || (reference ? reference[1] : 'kg');
   const name = edit.name || rawName;
   const dose = own?.dose || (prior?.sets && prior?.reps ? prior.sets + ' × ' + prior.reps : prior?.dose) || rawDose;
@@ -36,7 +40,7 @@ function info(di: number, ei: number): Info {
   const interval = edit.interval || defaultInterval;
   const { previousCompleted: _ignored, ...base } = edit;
   void _ignored;
-  return { ei, key, name, dose, sets, reps, load, unit, interval, strength, done: !!state.weekChecks[key], base };
+  return { why: sug?.why || '', ei, key, name, dose, sets, reps, load, unit, interval, strength, done: !!state.weekChecks[key], base };
 }
 const restSeconds = (interval: string) => { const n = (interval.match(/\d+/g) || []).map(Number); return n.length ? Math.max(...n) : 60; };
 const fmt = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -52,6 +56,13 @@ export function renderHoje(v: HTMLElement) {
   const active = pending.filter(i => !sess.skip[i.key]);
   const cur = active[0];
   const head = '<h2>Treino de ' + esc(day) + '</h2><p class="muted">' + esc(title) + '</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso de hoje</span><strong>' + doneCount + ' de ' + infos.length + '</strong></div><div class="plan-track"><span style="width:' + Math.round(100 * doneCount / Math.max(1, infos.length)) + '%"></span></div></div>';
+  if (sess.fb) {
+    const f = infos.find(i => i.key === sess.fb);
+    if (f) {
+      v.innerHTML = head + '<section class="card" style="text-align:center"><h3>Como foi ' + esc(f.name) + '?</h3><p class="muted">Isso ajusta a carga sugerida na próxima semana.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0"><button class="button" style="min-height:56px" data-hoje-fb="facil">😀 Foi fácil</button><button class="button" style="min-height:56px" data-hoje-fb="ok">🙂 Ok</button><button class="button ghost" style="min-height:56px" data-hoje-fb="pesado">😮‍💨 Pesado</button><button class="button ghost" style="min-height:56px" data-hoje-fb="dor">⚠️ Com dor</button></div><button class="button ghost" data-hoje-fbskip="1">Pular avaliação</button></section>';
+      return;
+    }
+  }
   if (!pending.length) {
     v.innerHTML = head + '<section class="card"><h3>🎉 Treino concluído</h3><p>Todos os exercícios de hoje foram marcados. Registre a atividade para guardar no histórico.</p><button class="button" data-tab="treinos">Registrar atividade</button> <button class="button ghost" data-tab="plano">Voltar para Meu Treino</button></section>';
     return;
@@ -65,7 +76,8 @@ export function renderHoje(v: HTMLElement) {
   const loadNum = Number(cur.load);
   const hasLoad = cur.load !== '' && Number.isFinite(loadNum);
   const step = hasLoad && loadNum >= 12 ? 2.5 : 1;
-  const ctl = cur.strength ? '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0"><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':-' + step + '" aria-label="Diminuir carga">−</button><div style="text-align:center"><div style="font-size:34px;font-weight:700">' + (hasLoad ? esc(cur.load) : '—') + '</div><small>kg · ' + esc(cur.unit.replace(/^kg\s*/i, '')) + '</small></div><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':' + step + '" aria-label="Aumentar carga">+</button></div>' : '';
+  const why = cur.why ? '<small>💡 ' + esc(cur.why) + '</small>' : '';
+  const ctl = cur.strength ? '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0"><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':-' + step + '" aria-label="Diminuir carga">−</button><div style="text-align:center"><div style="font-size:34px;font-weight:700">' + (hasLoad ? esc(cur.load) : '—') + '</div><small>kg · ' + esc(cur.unit.replace(/^kg\s*/i, '')) + '</small><br>' + why + '</div><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':' + step + '" aria-label="Aumentar carga">+</button></div>' : '';
   const action = cur.strength
     ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">✓ Concluí a série ' + next + ' de ' + cur.sets + '</button>'
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
@@ -94,12 +106,18 @@ export function registerHoje(render: () => void) {
       const n = (sess.sets[i.key] || 0) + 1;
       sess.sets[i.key] = n; writeSession(sess);
       let lastOfAll = false;
-      if (n >= i.sets) { state.weekChecks[i.key] = true; save(); lastOfAll = planForDay(di).every((_, ei) => state.weekChecks[editKey(di, ei)] || sess.skip[editKey(di, ei)]); }
+      if (n >= i.sets) { state.weekChecks[i.key] = true; sess.fb = i.key; writeSession(sess); save(); lastOfAll = planForDay(di).every((_, ei) => state.weekChecks[editKey(di, ei)] || sess.skip[editKey(di, ei)]); }
       restEnd = lastOfAll ? 0 : Date.now() + restSeconds(i.interval) * 1000;
       render(); return;
     }
     if (d.hojeDone !== undefined) { const i = at(d.hojeDone); state.weekChecks[i.key] = true; save(); restEnd = 0; render(); return; }
     if (d.hojeSkip !== undefined) { const i = at(d.hojeSkip); const sess = readSession(); sess.skip[i.key] = true; writeSession(sess); restEnd = 0; render(); return; }
+    if (d.hojeFbskip !== undefined) { writeSession({ ...readSession(), fb: null }); render(); return; }
+    if (d.hojeFb !== undefined) {
+      const sess = readSession(); const i = planForDay(di).map((_, ei) => info(di, ei)).find(x => x.key === sess.fb);
+      if (i) { logSession({ key: i.key, date: date(), week: weekKey(), name: i.name, load: Number(i.load) || 0, sets: i.sets, reps: i.reps, fb: d.hojeFb as Feeling }); save(); }
+      writeSession({ ...sess, fb: null }); render(); return;
+    }
     if (d.hojeUnskip !== undefined) { writeSession({ ...readSession(), skip: {} }); render(); return; }
     if (d.hojeSkiprest !== undefined) { restEnd = 0; const el = document.getElementById('hoje-timer'); if (el) el.textContent = ''; return; }
     if (d.hojeLoad !== undefined) {

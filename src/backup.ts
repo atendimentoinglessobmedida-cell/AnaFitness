@@ -7,7 +7,7 @@ export function validateState(v: unknown): v is Record<string, unknown> {
  return obj(v) && obj(v.profile) && typeof v.profile.name === 'string' &&
  ['workouts','measurements','meals','notes','plan'].every(k=>Array.isArray(v[k])) &&
  obj(v.weekChecks) && ['exerciseEdits','extraExercises','weekRestDays','anaPreviousWeekBackup'].every(k=>v[k]===undefined||obj(v[k])) &&
- ['healthMetrics','lipedemaLogs'].every(k=>v[k]===undefined||Array.isArray(v[k]));
+ ['healthMetrics','lipedemaLogs','loadLog'].every(k=>v[k]===undefined||Array.isArray(v[k]));
 }
 export function loadStoredState() {
  const raw=localStorage.getItem(STORAGE_KEY);
