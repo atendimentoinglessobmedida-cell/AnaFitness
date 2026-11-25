@@ -1,4 +1,4 @@
-import { refreshExercise } from './exerciseRender';
+import { refreshExercise, refreshProgress } from './exerciseRender';
 import { state, save, base } from './state';
 import { backup, saveStoredState, exportBackup, confirmBackupExport } from './backup';
 import { migrateState, newExtraId } from './migrations';
@@ -15,7 +15,7 @@ export interface EventContext {
  anaNavHistory: string[];
 }
 export function registerEvents({render,weekKey,defaultRest,shiftWeek,selectDay,getSelectedDay,extraKey,anaNavHistory}: EventContext) {
-document.addEventListener('change', e => { if (e.target instanceof HTMLInputElement && e.target.dataset.planCheck !== undefined) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); } });
+document.addEventListener('change', e => { if (e.target instanceof HTMLInputElement && e.target.dataset.planCheck !== undefined) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); e.target.closest('.plan-exercise')?.classList.toggle('is-done',e.target.checked); refreshProgress(); } });
 document.addEventListener('click', e => {
   const t = e.target instanceof Element ? e.target.closest('button') : null;
   if (!t) return;
