@@ -533,7 +533,8 @@ function pelotonDayHTML(di) {
         const ownEdit=state.exerciseEdits[editKey(di,ei)];
         const prior=previousExercise(name);
         const edit=ownEdit||prior||{};
-        const interval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
+        const defaultInterval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
+        const interval=edit.interval||defaultInterval;
         const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
         const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
@@ -541,16 +542,17 @@ function pelotonDayHTML(di) {
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
         name = edit.name || name;
         dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
-        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${interval}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
-        <details class="exercise-editor"><summary>Editar exercício</summary>
+        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
+        <details class="exercise-editor"><summary>✎ Editar séries, repetições, carga e descanso</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
             <div class="edit-fields">
-              <label>Séries<input name="sets" type="number" min="1" max="100" value="${esc(edit.sets || '')}"></label>
-              <label>Repetições<input name="reps" value="${esc(edit.reps || '')}" placeholder="10–12"></label>
-              <label>Carga (kg)<input name="load" type="number" min="0" step="0.5" value="${esc(load)}"></label>
+              <label>Séries<input name="sets" type="number" min="1" max="100" value="${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '')}"></label>
+              <label>Repetições<input name="reps" value="${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '')}" placeholder="10–12"></label>
+              <label>Carga (kg)<input name="load" type="number" min="0" step="any" value="${esc(load)}"></label>
             </div>
             <label>Como contar a carga<input name="loadUnit" value="${esc(loadUnit)}" placeholder="kg por halter, total ou por lado"></label>
+            <label>Intervalo de descanso<input name="interval" value="${esc(strength?interval:edit.interval||'')}" placeholder="60–90 s"></label>
             <label>Duração / orientação<input name="dose" value="${esc(dose)}"></label>
             <button class="button" type="submit">Salvar exercício</button>
           </form>
