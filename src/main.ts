@@ -1,10 +1,19 @@
+import { renderVideoaulas } from './views/videoaulas';
+import { renderLipedema } from './views/lipedema';
+import { renderInicio } from './views/inicio';
+import { renderAtividade } from './views/atividade';
+import { renderNovembro } from './views/novembro';
+import { renderVideos } from './views/videos';
+import { renderAlimentacao } from './views/alimentacao';
+import { renderEvolucao } from './views/evolucao';
+import { renderSaude } from './views/saude';
+import { renderPerfil } from './views/perfil';
 import './styles.css';
-import { shouldRemindBackup, getLastExportDate } from './backup';
 import { registerEvents } from './events';
 import { state } from './state';
 import { esc, date } from './utils';
 import { spotify46HTML } from './views/spotify';
-import { novemberPlan, weeks, phases, referenceLoads } from './data/plano';
+import { weeks, phases, referenceLoads } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
@@ -69,24 +78,24 @@ function render() {
   </style><header><div class="wrap brand"><img class="avatar" src="/resources/fitness46-icon.png" alt="AnaFitness"><div><h1>AnaFitness</h1><p>Projeto Fitness 46</p></div><button class="button ghost" style="margin-left:auto" data-tab="perfil" aria-label="Meu perfil">Perfil</button></div></header><main class="wrap">${['plano','evolucao','mais'].includes(state.tab)?'':'<button class="button ghost ana-back" id="ana-back">← Voltar</button>'}<div id="view"></div></main><nav class="ana-bottom" aria-label="Navegação principal">${[['plano','Meu treino','▤'],['evolucao','Evolução','↗'],['mais','Mais','☰']].map(([id,label,icon])=>`<button data-tab="${id}" class="${(state.tab===id||(id==='mais'&&!['plano','evolucao'].includes(state.tab)))?'active':''}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav>`;
   const v = document.getElementById('view');
   if(state.tab==='mais') v.innerHTML='<h2>Mais opções</h2><div class="ana-menu">'+tabs.filter(([id])=>!['plano','evolucao'].includes(id)).map(([id,label])=>'<button class="button" data-tab="'+id+'">'+esc(label)+' <span>›</span></button>').join('')+'</div>';
-  if (state.tab === 'videoaulas') v.innerHTML = '<h2>▶ Videoaulas e execução</h2><p class="notice">Para abrir os vídeos no Brave, configure o Brave como navegador padrão do Android e desative a abertura automática de links no aplicativo YouTube. Os links deste app abrem externamente; a escolha do navegador depende do sistema.</p><p class="muted">Selecione aulas externas de referência. Adapte intensidade e impacto conforme tolerância e sintomas do lipedema.</p>'+[['Força · superiores','treino superiores musculação execução correta'],['Pernas e glúteos · baixo impacto','fortalecimento glúteos pernas baixo impacto'],['Bike Indoor','aula bike indoor baixo impacto'],['Corrida e caminhada','técnica corrida caminhada iniciantes'],['Core e estabilidade','core estabilidade baixo impacto'],['Mobilidade e yoga','yoga mobilidade suave']].map(([n,q])=>'<section class="card"><h3>'+esc(n)+'</h3><p><a class="button ghost" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'">Pesquisar videoaulas ↗</a></p></section>').join('')+'<p class="notice">Vídeos externos não verificados individualmente. Substitua atividades equivalentes, sem duplicar volume semanal.</p>';
+  if (state.tab === 'videoaulas') renderVideoaulas(v!);
   if (state.tab === 'conquistas') v.innerHTML = rewards46();
-  if (state.tab === 'lipedema') { const records=state.lipedemaLogs||[];v.innerHTML=`<h2>💜 Lipedema · Movimento e bem-estar</h2><div class="notice">Área de acompanhamento de sintomas, não diagnóstico. Mantenha as cargas e treinos atuais; as alternativas abaixo substituem movimentos equivalentes, sem aumentar o volume semanal. Ajuste com o profissional que acompanha Ana.</div><section class="card"><h3>Como me sinto antes e depois</h3><form id="lipedema-form"><label>Data<input name="date" type="date" value="${date()}" required></label><div class="fields"><label>Dor antes (0–10)<input name="painBefore" type="number" min="0" max="10" required></label><label>Dor depois (0–10)<input name="painAfter" type="number" min="0" max="10" required></label><label>Peso nas pernas antes (0–10)<input name="heavyBefore" type="number" min="0" max="10" required></label><label>Peso nas pernas depois (0–10)<input name="heavyAfter" type="number" min="0" max="10" required></label><label>Inchaço percebido antes (0–10)<input name="swellingBefore" type="number" min="0" max="10" required></label><label>Inchaço percebido depois (0–10)<input name="swellingAfter" type="number" min="0" max="10" required></label></div><label>Treino realizado e observações<input name="notes" placeholder="Bike, força, descanso; sintomas e recuperação"></label><button class="button" type="submit">Salvar acompanhamento</button></form></section><section class="card"><h3>Alternativas de fortalecimento</h3><p>Escolha com o personal conforme tolerância, substituindo exercícios similares:</p>${[['Ponte de glúteos','2 × 10–12 · amplitude confortável'],['Sentar e levantar do banco','2 × 10 · sem dor'],['Abdução de quadril','2 × 12 · carga leve'],['Elevação de panturrilhas','2 × 12–15 · apoio estável'],['Extensão de joelho sentada','2 × 10–12 · sem desconforto']].map(([name,dose])=>`<div class="entry"><strong>${name}</strong><p>${dose}</p><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name+' execução correta exercício')}" target="_blank" rel="noopener noreferrer">Ver demonstrações ↗</a></div>`).join('')}</section><section class="card"><h3>Cardio e recuperação</h3><p>Bike Indoor, caminhada confortável, exercícios aquáticos e yoga suave são alternativas de menor impacto. Se houver aumento de dor ou inchaço, prefira recuperação e discuta os sintomas com profissional de saúde. HIIT não é obrigatório.</p><p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8652358/" target="_blank" rel="noopener noreferrer">Referência clínica sobre exercício e lipedema ↗</a></p></section><section class="card"><h3>Histórico de sintomas</h3>${records.length?records.slice().reverse().map(x=>`<div class="entry"><strong>${esc(x.date)}</strong><p>Dor: ${esc(x.painBefore)} → ${esc(x.painAfter)} · Peso: ${esc(x.heavyBefore)} → ${esc(x.heavyAfter)} · Inchaço: ${esc(x.swellingBefore)} → ${esc(x.swellingAfter)}</p><small>${esc(x.notes||'')}</small></div>`).join(''):'<p class="muted">Nenhum acompanhamento registrado.</p>'}</section>`; }
-  if (state.tab === 'inicio')
-    v.innerHTML = `<h2>Seu espaço de evolução ✨</h2><p class="muted">Um começo acolhedor para acompanhar hábitos, atividades e resultados sem pressa.</p><div class="grid"><div class="card"><div class="metric">${state.workouts.length}</div><div class="muted">Atividades registradas</div></div><div class="card"><div class="metric">${state.measurements.length}</div><div class="muted">Medições</div></div><div class="card"><div class="metric">${state.meals.length}</div><div class="muted">Registros alimentares</div></div></div><div class="card"><h3>O plano da Ana</h3><p>Emagrecimento gradual, preservação muscular, mais disposição e constância. Para braços, fortalecer ombros, tríceps, bíceps e costas ajuda a desenvolver definição; exercícios não eliminam gordura localizada.</p><div class="notice">Antes de montar treinos específicos, preencha seu perfil e informe quais atividades já pratica. As cargas de referência em Meu Treino são editáveis e devem ser ajustadas à execução e à máquina utilizada.</div><p><button class="button" data-tab="perfil">Completar meu perfil</button></p></div><div class="card"><h3>Princípios do projeto</h3><p>💜 Movimento prazeroso e sustentável</p><p>🏋️ Força para preservar músculos</p><p>🚶 Cardio ajustado ao condicionamento</p><p>🥗 Alimentação equilibrada, sem dietas extremas</p></div>`;
-  if (state.tab === 'treinos')
-    v.innerHTML = `<h2>Treinos e atividades</h2><div class="notice">Plano ainda não prescrito: registre atividades reais e combine com orientação profissional. Após conhecer sua rotina, montaremos sua semana personalizada.</div><div class="card"><h3>Registrar atividade</h3><form id="workout-form"><label>Data</label><input name="date" type="date" value="${date()}" required><label>Atividade</label><select name="name"><option>Musculação</option><option>Caminhada</option><option>Corrida</option><option>Bicicleta</option><option>Pilates</option><option>Funcional</option><option>Outra atividade</option></select><div class="fields"><div><label>Duração (min)</label><input name="minutes" type="number" min="1" required></div><div><label>Esforço (1–10)</label><input name="effort" type="number" min="1" max="10" value="5"></div></div><label>Observações / exercícios realizados</label><textarea name="notes" placeholder="Como foi a atividade?"></textarea><p><button class="button">Salvar atividade</button></p></form></div><div class="card"><h3>Histórico</h3>${
-      state.workouts.length
-        ? state.workouts
-            .slice()
-            .reverse()
-            .map(
-              (w, i) =>
-                `<div class="entry"><div class="row"><strong>${esc(w.name)}</strong><span class="tag">${esc(w.date)}</span></div><small>${esc(w.minutes)} min · esforço ${esc(w.effort)}/10</small><p>${esc(w.notes)}</p><button class="button ghost" data-delete="workouts:${state.workouts.length - 1 - i}">Excluir</button></div>`
-            )
-            .join('')
-        : '<p class="muted">Nenhuma atividade registrada ainda.</p>'
-    }</div>`;
+  if (state.tab === 'lipedema') renderLipedema(v!);
+  if (state.tab === 'inicio') renderInicio(v!);
+
+  if (state.tab === 'treinos') renderAtividade(v!);
+
+
+
+
+
+
+
+
+
+
+
+
 const PELOTON_WEEKLY = [
   [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Andy Speer','https://www.onepeloton.com/app']],
   [['Corrida HIIT · tiros curtos 20–25 min','https://www.onepeloton.com/classes/running'],['Yoga · 10 min Focus Flow Hips','https://www.onepeloton.com/classes/yoga-for-cross-training']],
@@ -165,56 +174,56 @@ function pelotonDayHTML(di) {
       </section>
       <details class="plan-tips"><summary>Orientações para treinar com segurança</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva. Descanse 60–90 segundos entre séries principais.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
   }
-  if (state.tab === 'novembro') {
-    v.innerHTML = `<h2>Novembro 2026 · 9 a 30</h2><p class="muted">Unidade exclusiva: Bluefit Vila Galvão, Guarulhos. Plano sugerido para emagrecimento, preservação muscular e manejo de sintomas. Bike Indoor e Funcional somente nesta unidade, com horários ainda sujeitos à confirmação.</p><div class="notice">Bluefit Vila Galvão: Ana prefere Bike Indoor nas manhãs de segunda e quarta e Funcional às 6h50 nas sextas. Esses horários são relatados, não confirmados na grade oficial. Confirme antes de comparecer. Nos dias de aula, substitua o cardio planejado, não some treinos intensos. Se houver dor ou inchaço maior, reduza ou descanse.</div><p><a href="https://www.bluefit.com.br/academia/vila-galvao" target="_blank" rel="noopener noreferrer">Consultar grade oficial da Bluefit Vila Galvão ↗</a></p>${novemberPlan.map(([day,task]) => `<div class="entry"><strong>${day.split('-').reverse().slice(0,2).join('/')} · ${esc(task)}</strong><p class="muted">${task.includes('confirmar') ? 'Aula sugerida, não confirmada pela academia.' : 'Planejamento sugerido; adapte conforme disposição.'}</p></div>`).join('')}<div class="notice">Progressão: começar com bicicleta leve a moderada, em ritmo conversável, e aumentar duração gradualmente apenas se não houver piora de sintomas. Funcional sem saltos e sem movimentos que causem dor cervical ou nas pernas. Revise com profissional habilitado.</div>`;
-  }
-  if (state.tab === 'videos') {
-    const videos = [
-      { name: 'Corrida e caminhada guiadas', category: 'Esteira e caminhada', url: 'https://www.youtube.com/watch?v=W2C2q8YPlZo', note: 'Apresentação oficial do running We Flow, não é uma aula completa. Para Ana, prefira caminhada confortável em vez de corrida se houver sintomas.' },
-      { name: 'Spinning — aula completa de 55 minutos', category: 'Bicicleta', url: 'https://www.youtube.com/watch?v=_TFP83pVJkQ', note: 'Aula oficial longa. Utilize apenas um trecho leve de 8–12 minutos no início; evite acompanhar picos intensos.' },
-      { name: 'Buscar bicicleta para iniciantes', category: 'Bicicleta', url: 'https://www.youtube.com/@weflowoficial/search?query=iniciantes%20bike', note: 'Busca no canal oficial; selecione uma aula curta e leve. A disponibilidade dos resultados pode variar.' },
-      { name: 'Buscar aulas de elíptico', category: 'Elíptico', url: 'https://www.youtube.com/@weflowoficial/search?query=eliptico', note: 'Busca no canal oficial. Prefira ritmo conversável e sem intervalos intensos.' },
-      { name: 'Buscar Pilates e mobilidade', category: 'Mobilidade', url: 'https://www.youtube.com/@weflowoficial/search?query=pilates', note: 'Busca no canal oficial. Evite posições que causem desconforto cervical.' },
-      { name: 'Buscar funcional de baixo impacto', category: 'Funcional', url: 'https://www.youtube.com/@weflowoficial/search?query=funcional', note: 'Busca no canal oficial. Não escolha aulas com saltos ou movimentos dolorosos.' }
-    ];
-    v.innerHTML = `<h2>Vídeos We Flow</h2><p class="muted">Aulas e buscas no canal oficial do YouTube para complementar o plano semanal.</p><div class="notice">Por causa do lipedema com dor e inchaço, comece com cardio leve, de baixo impacto e em duração tolerável. Pare se os sintomas piorarem. Vídeos não substituem avaliação individual.</div>${videos.map(item => `<div class="card"><h3>${esc(item.name)}</h3><p class="muted">${esc(item.category)}</p><p>${esc(item.note)}</p><p><a class="button" href="${item.url}" target="_blank" rel="noopener noreferrer">Abrir no YouTube ↗</a></p></div>`).join('')}`;
-  }
+  if (state.tab === 'novembro') renderNovembro(v!);
+
+
+  if (state.tab === 'videos') renderVideos(v!);
+
+
+
+
+
+
+
+
+
+
   if (state.tab === 'spotify') v.innerHTML = spotify46HTML();
-  if (state.tab === 'alimentacao')
-    v.innerHTML = `<h2>Alimentação</h2><div class="notice">Registre refeições e sensações, sem contagem obrigatória de calorias. Recomendações individualizadas devem considerar avaliação nutricional.</div><div class="card"><form id="meal-form"><label>Data</label><input type="date" name="date" value="${date()}" required><label>Refeição</label><select name="type"><option>Café da manhã</option><option>Almoço</option><option>Lanche</option><option>Jantar</option><option>Outro</option></select><label>O que comeu?</label><textarea name="description" required placeholder="Alimentos, bebidas e observações"></textarea><button class="button">Salvar refeição</button></form></div><div class="card"><h3>Meu diário</h3>${
-      state.meals
-        .slice()
-        .reverse()
-        .map(
-          (m, i) =>
-            `<div class="entry"><strong>${esc(m.type)} · ${esc(m.date)}</strong><p>${esc(m.description)}</p><button class="button ghost" data-delete="meals:${state.meals.length - 1 - i}">Excluir</button></div>`
-        )
-        .join('') || '<p class="muted">Sem registros por enquanto.</p>'
-    }</div>`;
-  if (state.tab === 'evolucao')
-    v.innerHTML = `<h2>Minha evolução</h2><p class="muted">Observe tendências ao longo de semanas, sem se prender às oscilações diárias.</p><div class="card"><form id="measure-form"><label>Data</label><input type="date" name="date" value="${date()}" required><div class="fields"><div><label>Peso (kg)</label><input name="weight" type="number" min="1" step=".1" required></div><div><label>Cintura (cm) — opcional</label><input name="waist" type="number" min="1" step=".1"></div></div><label>Como me sinto?</label><textarea name="notes" placeholder="Energia, sono, roupas, disposição..."></textarea><button class="button">Registrar medidas</button></form></div><div class="card"><h3>Histórico de medidas</h3>${
-      state.measurements
-        .slice()
-        .reverse()
-        .map(
-          (m, i) =>
-            `<div class="entry"><div class="row"><strong>${esc(m.weight)} kg</strong><span class="tag">${esc(m.date)}</span></div><small>Cintura: ${esc(m.waist || 'não informada')} cm</small><p>${esc(m.notes)}</p><button class="button ghost" data-delete="measurements:${state.measurements.length - 1 - i}">Excluir</button></div>`
-        )
-        .join('') || '<p class="muted">Adicione sua primeira medição.</p>'
-    }</div>`;
-  if (state.tab === 'saude')
-    v.innerHTML = `<h2>Saúde e bem-estar</h2><div class="card"><h3>Meu diário de saúde</h3><form id="health-form"><label>Data</label><input type="date" name="date" value="${date()}" required><label>Assunto</label><select name="type"><option>Sono</option><option>Disposição</option><option>Exames</option><option>Consulta</option><option>Bem-estar</option><option>Outro</option></select><label>Registro</label><textarea name="description" required placeholder="Anotações pessoais"></textarea><button class="button">Salvar registro</button></form></div><div class="card"><h3>Registros</h3>${
-      state.notes
-        .slice()
-        .reverse()
-        .map(
-          (n, i) =>
-            `<div class="entry"><strong>${esc(n.type)} · ${esc(n.date)}</strong><p>${esc(n.description)}</p><button class="button ghost" data-delete="notes:${state.notes.length - 1 - i}">Excluir</button></div>`
-        )
-        .join('') || '<p class="muted">Nenhum registro ainda.</p>'
-    }</div><section class="card"><h3>Comparativo de exames, sono, dieta e medidas</h3><p class="muted">Registre valores e compare a evolução do mesmo indicador entre datas. Comparação numérica não equivale a diagnóstico.</p><form id="health-metric-form"><label>Categoria<select name="category"><option>Exames</option><option>Sono</option><option>Dieta</option><option>Medidas</option></select></label><label>Indicador<input name="name" placeholder="Ex.: LDL, horas dormidas, água, cintura" required></label><div class="fields"><label>Valor<input name="value" type="number" step="any" required></label><label>Unidade<input name="unit" placeholder="mg/dL, h, L, cm" required></label></div><label>Data<input name="date" type="date" value="${date()}" required></label><label>Observações<textarea name="notes" placeholder="Jejum, sono, alimentação, contexto..."></textarea></label><button class="button" type="submit">Salvar indicador</button></form></section><section class="card"><h3>Histórico comparativo</h3>${(state.healthMetrics||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{const older=(state.healthMetrics||[]).filter(y=>y.name.toLowerCase()===x.name.toLowerCase()&&y.unit===x.unit&&y.date<x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const delta=older?' · Diferença para '+esc(older.date)+': '+(Number(x.value)-Number(older.value)).toFixed(2)+' '+esc(x.unit):'';return '<div class="entry"><strong>'+esc(x.category)+' · '+esc(x.name)+': '+esc(x.value)+' '+esc(x.unit)+'</strong><p>'+esc(x.date)+delta+'</p><small>'+esc(x.notes)+'</small></div>'}).join('')||'<p class="muted">Nenhum indicador registrado.</p>'}</section><p class="notice">O aplicativo não substitui profissionais de saúde. Seus dados ficam apenas no navegador usado, sem sincronização ou criptografia clínica.</p>`;
-  if (state.tab === 'perfil')
-    v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3>${state.legacyHistoryV1 && (Object.keys(state.legacyHistoryV1.unresolvedEdits||{}).length+Object.keys(state.legacyHistoryV1.unresolvedChecks||{}).length)>0?'<p class="notice">Registros históricos sem correspondência segura foram preservados no backup JSON, sem atribuição a outro exercício.</p>':''}${shouldRemindBackup()?'<div class="notice">Recomendamos exportar uma cópia dos seus dados pelo menos uma vez por mês.</div>':''}<p class="muted">Último backup confirmado: ${esc(getLastExportDate())}</p><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
+  if (state.tab === 'alimentacao') renderAlimentacao(v!);
+
+
+
+
+
+
+
+
+
+
+  if (state.tab === 'evolucao') renderEvolucao(v!);
+
+
+
+
+
+
+
+
+
+
+  if (state.tab === 'saude') renderSaude(v!);
+
+
+
+
+
+
+
+
+
+
+  if (state.tab === 'perfil') renderPerfil(v!);
+
 }
 registerEvents({render,weekKey,defaultRest,extraKey,anaNavHistory,shiftWeek:delta=>{weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+delta));selectedPlanDay=0;},selectDay:day=>{selectedPlanDay=day;},getSelectedDay:()=>selectedPlanDay});
 render();
