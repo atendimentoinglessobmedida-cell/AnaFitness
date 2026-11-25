@@ -1,0 +1,82 @@
+import { state } from '../state';
+import { esc } from '../utils';
+import { weeklyPlan, weeks, phases, referenceLoads } from '../data/plano';
+import { weekIndex, selectedPlanDay, weekKey, datesForWeek, defaultRest, activePlan, editKey, planForDay, previousExercise } from '../planState';
+const PELOTON_WEEKLY = [
+  [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Andy Speer','https://www.onepeloton.com/app']],
+  [['Corrida HIIT · tiros curtos 20–25 min','https://www.onepeloton.com/classes/running'],['Yoga · 10 min Focus Flow Hips','https://www.onepeloton.com/classes/yoga-for-cross-training']],
+  [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Yoga · 15 min Focus Flow Riders','https://www.onepeloton.com/classes/yoga-for-cross-training']],
+  [['Bike · Low Impact Ride 15–20 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Callie Gullickson','https://www.onepeloton.com/classes/bodyweight-exercises']],
+  [['Corrida progressiva · 20–25 min opcional','https://www.onepeloton.com/classes/running'],['Yoga · 10 min Restorative','https://www.onepeloton.com/classes/10-minute-workouts']],
+  [['Corrida HIIT progressiva · 20–30 min (ou bike)','https://www.onepeloton.com/classes/running'],['Core · 15 min Robin Arzón','https://www.onepeloton.com/classes']],
+  [['Corrida de recuperação opcional · 15–20 min','https://www.onepeloton.com/classes/running'],['Yoga · 10 min For Runners','https://www.onepeloton.com/classes/yoga-for-cross-training']]
+];
+const ANA_RUNNING_PROGRESS = [
+ 'Terça · HIIT: 5 min aquecer; 6 × (1 min forte + 2 min recuperação); 5 min desacelerar. Velocidade dos tiros conforme esforço 7–8/10.',
+ 'Sexta · progressivo opcional: 5 min aquecer; 3 blocos de 4 min aumentando gradualmente a velocidade, separados por 2 min confortáveis; 5 min desacelerar. Não fazer se o funcional já for intenso.',
+ 'Sábado · HIIT progressivo: 5 min aquecer; 5 × (2 min forte + 2 min recuperação); 5 min desacelerar. Esforço 7–8/10, sem sprint máximo.',
+ 'Domingo · recuperação opcional, sem HIIT; preferir yoga se houver fadiga.'
+];
+function pelotonDayHTML(di:number) {
+  const links = PELOTON_WEEKLY[di].map(([name,url]) => '<a class="button ghost" style="display:inline-block;margin:4px;white-space:normal" target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(name)+' ↗</a>').join('');
+  return '<section class="card"><h3>🎧 Aulas Peloton · '+esc(weeklyPlan[di][0])+'</h3><p class="muted">Referências opcionais para corrida, bike, core e yoga. Core e yoga duram preferencialmente 10–15 minutos. Escolha a aula no catálogo e confirme a duração.</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+links+'</div>' + ([1,4,5,6].includes(di) ? '<p><strong>Corrida estruturada:</strong> '+esc(ANA_RUNNING_PROGRESS[[1,4,5,6].indexOf(di)])+'</p><p class="muted">Progressão: semanas 1–2 tiros controlados; semanas 3–4, se sem sintomas, aumentar 0,3–0,5 km/h nos tiros; semanas 5–6 consolidar. Não aumentar duração e velocidade juntas.</p>' : '') + '<p class="muted">Substitua o cardio equivalente, sem duplicar Bike Indoor ou funcional. Com dor, inchaço ou cansaço, escolha yoga suave ou descanso. Algumas aulas exigem assinatura.</p></section>';
+}
+export function renderPlano(v: HTMLElement) {
+    const week = weekKey();
+    const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
+    const planDates=datesForWeek(); const plan=activePlan();
+    const count = plan.reduce((sum, day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
+    const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[editKey(di,ei)]).length), 0);
+    const di = selectedPlanDay;
+    const [day, title, , finish] = plan[di];
+    const items = planForDay(di);
+    const dayCompleted = items.filter((_, ei) => state.weekChecks[editKey(di,ei)]).length;
+    v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===weeks.length-1?'disabled':''}>Próxima →</button></div><p>${phases[weekIndex]} · cargas editáveis, descanso flexível e registros por semana.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
+      <details class="ana-week-help"><summary>Cargas de referência e segurança</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
+      <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
+      <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></details>
+      <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
+      <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = editKey(di,ei); const checked = !!state.weekChecks[key];
+        const ownEdit=state.exerciseEdits[editKey(di,ei)];
+        const prior=previousExercise(name);
+        const edit=ownEdit||prior||{};
+        const defaultInterval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
+        const interval=edit.interval||defaultInterval;
+        const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
+        const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
+        const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
+        const load = hasSavedLoad ? edit.load : (reference ? String(reference[0]) : '');
+        const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
+        name = edit.name || name;
+        dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
+        const progression=weekKey()>='2026-11-30'&&weekKey()<='2026-12-21'&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
+        const nextReps=Number(prior?.reps)<15?String(Number(prior?.reps)+1):'12';
+        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
+         ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: avaliar o menor incremento disponível na mesma máquina e retornar a 12 repetições.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" value="${nextReps}" required></label><label>Carga (kg)<input name="load" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
+        <details class="exercise-editor"><summary>✎ Editar séries, repetições, carga e descanso</summary>
+          <form data-exercise-edit="${editKey(di,ei)}">
+            <label>Nome<input name="name" value="${esc(name)}" required></label>
+            <div class="edit-fields">
+              <label>Séries<input name="sets" type="number" min="1" max="100" value="${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '')}"></label>
+              <label>Repetições<input name="reps" value="${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '')}" placeholder="10–12"></label>
+              <label>Carga (kg)<input name="load" type="number" min="0" step="any" value="${esc(load)}"></label>
+            </div>
+            <label>Como contar a carga<input name="loadUnit" value="${esc(loadUnit)}" placeholder="kg por halter, total ou por lado"></label>
+            <label>Intervalo de descanso<input name="interval" value="${esc(strength?interval:edit.interval||'')}" placeholder="60–90 s"></label>
+            <label>Duração / orientação<input name="dose" value="${esc(dose)}"></label>
+            <button class="button" type="submit">Salvar exercício</button>
+          </form>
+        </details><details class="exercise-editor"><summary>▶ Demonstração e técnica</summary><p>Consulte o vídeo do movimento e ajuste postura e amplitude conforme sua orientação profissional.</p><p><a href="https://musclewiki.com/exercises" target="_blank" rel="noopener noreferrer">Biblioteca visual MuscleWiki ↗</a> · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' execução correta exercício')}" target="_blank" rel="noopener noreferrer">Buscar demonstração específica ↗</a></p><small>Referências externas; interrompa se houver dor ou piora do inchaço.</small></details><div class="plan-exercise-links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(name + ' exercício musculação execução')}" target="_blank" rel="noopener noreferrer">▧ Imagens</a><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' exercício execução correta')}" target="_blank" rel="noopener noreferrer">▷ Vídeos</a></div></article>`; }).join('')}</div>
+      ${pelotonDayHTML(di)}
+      <div class="plan-finish"><span>🚲</span><div><strong>Para finalizar</strong><p>${esc(finish)}</p></div></div></section>
+      <section class="card">
+        <h3>Adicionar exercício</h3>
+        <form id="add-exercise-form">
+          <label>Nome do exercício<input name="name" required></label>
+          <label>Séries, repetições ou duração<input name="dose" required placeholder="3 × 12 ou 10 minutos"></label>
+          <button class="button" type="submit">Adicionar ao treino de ${esc(day)}</button>
+        </form>
+        <p><button class="button ghost" data-tab="treinos">Registrar atividade e consultar histórico</button></p>
+      </section>
+      <details class="plan-tips"><summary>Orientações para treinar com segurança</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva. Descanse 60–90 segundos entre séries principais.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
+  }
