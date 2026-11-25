@@ -1,4 +1,4 @@
-import { weeklyPlan, originalAnaPlan, weeks } from './data/plano';
+import { weeklyPlan, originalAnaPlan, weeks, type PlanDay } from './data/plano';
 export const SCHEMA_VERSION = 2;
 const firstWeek = weeks[0];
 type Row = readonly string[];
@@ -6,8 +6,8 @@ type Data = Record<string, any>;
 export const exerciseId = (name: string) => encodeURIComponent(name.normalize('NFC').trim().toLocaleLowerCase('pt-BR'));
 export const rowId = (row: Row) => row[2] || 'plan-' + exerciseId(row[0]);
 export const stableKey = (week: string, day: number, row: Row) => week+':'+day+':'+rowId(row);
-export function planForWeek(index: number) {
- return index===0?weeklyPlan:weeklyPlan.map((d,i)=>{
+export function planForWeek(index: number): PlanDay[] {
+ return index===0?weeklyPlan:weeklyPlan.map((d,i): PlanDay=>{
  const source=i===4?weeklyPlan[0]:d;
  const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);
  if(i===4)items[items.length-1]=['Funcional de baixo impacto (se houver)','15–20 min, substitui cardio'];
