@@ -1,10 +1,11 @@
 import './styles.css';
-import { backup, saveStoredState, exportBackup, confirmBackupExport, shouldRemindBackup, getLastExportDate } from './backup';
-import { state, save, base } from './state';
+import { shouldRemindBackup, getLastExportDate } from './backup';
+import { registerEvents } from './events';
+import { state } from './state';
 import { esc, date } from './utils';
 import { spotify46HTML } from './views/spotify';
 import { novemberPlan, weeks, phases, referenceLoads } from './data/plano';
-import { migrateState, planForWeek, stableKey, newExtraId } from './migrations';
+import { planForWeek, stableKey } from './migrations';
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
 let selectedPlanDay=(todayLocal.getDay()+6)%7;
@@ -13,7 +14,7 @@ const datesForWeek=()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+
 const defaultRest=()=>weekIndex===0?4:weekIndex===1?0:6;
 const activePlan=()=>planForWeek(weekIndex);
 const editKey=(di,ei)=>stableKey(weekKey(),di,planForDay(di)[ei]);
-const extraKey=di=>weekIndex===0?String(di):weekKey()+':'+di;
+const extraKey=(di:number)=>weekIndex===0?String(di):weekKey()+':'+di;
 const normalizedExercise=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function previousExercise(name){
  if(weekIndex===0)return undefined;
@@ -45,7 +46,7 @@ function rewards46(){
  const achievements=[completedDays>=1?'Primeiro treino':'',completedDays>=10?'10 dias ativos':'',weekly>=1?'Semana consistente':''].filter(Boolean);
  return '<h2>🏆 Minhas conquistas · TreinoFlow Rewards</h2><div class="card"><h3>Nível '+level+' · '+xp+' XP · ⭐ '+achievements.length+' conquistas</h3><p>Treino com atividade marcada: +50 XP · semana com 6 dias ativos: +100 XP.</p><p>Próximo nível: '+(level*250)+' XP</p><p>Conquistas: '+(achievements.length?achievements.map(esc).join(' · '):'Comece registrando atividades')+'</p><p>O descanso é parte do plano. Não há penalidade por repouso, aula cancelada ou sintomas; sem rankings competitivos obrigatórios.</p></div>';
 }
-let anaNavHistory=[];
+const anaNavHistory: string[]=[];
 state.healthMetrics ||= [];
 const tabs = [
   ['inicio', 'Início'],
@@ -215,114 +216,5 @@ function pelotonDayHTML(di) {
   if (state.tab === 'perfil')
     v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3>${state.legacyHistoryV1 && (Object.keys(state.legacyHistoryV1.unresolvedEdits||{}).length+Object.keys(state.legacyHistoryV1.unresolvedChecks||{}).length)>0?'<p class="notice">Registros históricos sem correspondência segura foram preservados no backup JSON, sem atribuição a outro exercício.</p>':''}${shouldRemindBackup()?'<div class="notice">Recomendamos exportar uma cópia dos seus dados pelo menos uma vez por mês.</div>':''}<p class="muted">Último backup confirmado: ${esc(getLastExportDate())}</p><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
 }
-document.addEventListener('change', e => { if (e.target.matches('[data-plan-check]')) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); } });
-document.addEventListener('click', e => {
-  const t = e.target.closest('button');
-  if (!t) return;
-  if (t.dataset.restDay !== undefined) {
-    const week = weekKey();
-    const currentRest = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
-    state.weekRestDays[week] = currentRest === Number(t.dataset.restDay) ? -1 : Number(t.dataset.restDay);
-    save();
-    render();
-    return;
-  }
-  if (t.dataset.weekShift !== undefined) { weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+Number(t.dataset.weekShift))); selectedPlanDay=0; render(); return; }
-  if (t.dataset.planDay !== undefined) { selectedPlanDay = Number(t.dataset.planDay); render(); return; }
-  if (t.id === 'ana-back') { state.tab=anaNavHistory.pop()||'plano'; save(); render(); return; }
-  if (t.dataset.tab) {
-    if(state.tab!==t.dataset.tab)anaNavHistory.push(state.tab);
-    state.tab = t.dataset.tab;
-    save();
-    render();
-  }
-  if (t.dataset.delete) {
-    const [k, i] = t.dataset.delete.split(':');
-    if (confirm('Excluir este registro?')) {
-      state[k].splice(Number(i), 1);
-      save();
-      render();
-    }
-  }
-  if (t.id === 'export') {
-    try {
-      exportBackup(state);
-      if(confirm('O arquivo de backup foi salvo corretamente?')){
-        confirmBackupExport();
-        render();
-      }
-    } catch(error) { alert(String(error)); }
-  }
-});
-document.addEventListener('submit', e => {
-  const form = e.target;
-  if (form.id === 'health-metric-form') {e.preventDefault();const d=Object.fromEntries(new FormData(form).entries());(state.healthMetrics ||= []).push(d);save();render();return;}
-  if (form.id === 'lipedema-form') { e.preventDefault(); const d=Object.fromEntries(new FormData(form).entries()); (state.lipedemaLogs ||= []).push(d);save();render();return; }
-  if(form.matches('[data-progression]')){
-    e.preventDefault();
-    if(!form.reportValidity())return;
-    const values=Object.fromEntries(new FormData(form).entries());
-    values.dose=values.sets+' × '+values.reps;
-    state.exerciseEdits[form.dataset.progression]=values;
-    save();render();return;
-  }
-  if (form.matches('[data-exercise-edit]')) {
-    e.preventDefault();
-    state.exerciseEdits[form.dataset.exerciseEdit] = Object.fromEntries(new FormData(form).entries());
-    save();
-    render();
-    return;
-  }
-  if (form.id === 'add-exercise-form') {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(form).entries());
-    if (!String(data.name).trim() || !String(data.dose).trim()) return;
-    (state.extraExercises[extraKey(selectedPlanDay)] ||= []).push([String(data.name).trim(), String(data.dose).trim(), newExtraId()]);
-    save();
-    render();
-    return;
-  }
-  if (!form.id) return;
-  const map = {
-    'workout-form': 'workouts',
-    'meal-form': 'meals',
-    'measure-form': 'measurements',
-    'health-form': 'notes',
-    'profile-form': 'profile',
-  };
-  const key = map[e.target.id];
-  if (!key) return;
-  e.preventDefault();
-  const d = Object.fromEntries(new FormData(e.target).entries());
-  if (key === 'profile') state.profile = d;
-  else state[key].push(d);
-  save();
-  render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-});
-
-document.addEventListener('change', async e => {
-  const input = e.target;
-  if (input.id !== 'ana-import' || !input.files?.[0]) return;
-  try {
-    const file = input.files[0];
-    if (file.size > 5000000) throw new Error('Arquivo muito grande.');
-    const data = JSON.parse(await file.text());
-    const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-    const arrays = ['workouts','measurements','meals','notes','plan'];
-    const maps = ['weekChecks','exerciseEdits','extraExercises','weekRestDays'];
-    if (!obj(data) || !obj(data.profile) || typeof data.profile.name !== 'string' ||
-        !arrays.every(k => Array.isArray(data[k])) || !obj(data.weekChecks) ||
-        !maps.every(k => data[k] === undefined || obj(data[k])) ||
-        !['healthMetrics','lipedemaLogs'].every(k => data[k] === undefined || Array.isArray(data[k])))
-      throw new Error('Formato de backup AnaFitness inválido.');
-    if (!confirm('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
-    const restored = {...structuredClone(base), ...data, tab:'inicio', exerciseEdits:data.exerciseEdits || {}, extraExercises:data.extraExercises || {}, weekRestDays:data.weekRestDays || {}};
-    backup('import');
-    saveStoredState(migrateState(restored));
-    location.reload();
-  } catch (err) {
-    alert('Não foi possível importar: ' + (err instanceof Error ? err.message : 'arquivo inválido'));
-  } finally { input.value = ''; }
-});
+registerEvents({render,weekKey,defaultRest,extraKey,anaNavHistory,shiftWeek:delta=>{weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+delta));selectedPlanDay=0;},selectDay:day=>{selectedPlanDay=day;},getSelectedDay:()=>selectedPlanDay});
 render();
