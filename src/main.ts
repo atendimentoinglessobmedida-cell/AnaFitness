@@ -1,5 +1,5 @@
 import './styles.css';
-const KEY = 'fitness46-ana-tassi-v1';
+import { backup, loadStoredState, saveStoredState, exportBackup, exportOriginalData, confirmBackupExport, shouldRemindBackup, getLastExportDate } from './backup';
 const weeklyPlan = [
   [
     "Segunda",
@@ -361,17 +361,32 @@ const base = {
   plan: [],
   tab: 'inicio',
 };
-let state;
+let storageBlocked = false;
+function stopUnsafeOperation(error: unknown): never {
+ storageBlocked = true;
+ const message = error instanceof Error ? error.message : String(error);
+ const root = document.getElementById('app');
+ if(root){
+  root.innerHTML='<main class="wrap"><section class="card"><h2>Proteção dos seus dados</h2><p id="storage-error"></p><p>Os dados existentes não serão substituídos por um estado vazio.</p><button class="button" id="recover-original">Exportar dados originais</button><p><button class="button ghost" id="retry-storage">Tentar novamente</button></p></section></main>';
+  root.querySelector('#storage-error')!.textContent=message;
+  root.querySelector('#recover-original')!.addEventListener('click',()=>{try{exportOriginalData();}catch(e){alert(String(e));}});
+  root.querySelector('#retry-storage')!.addEventListener('click',()=>location.reload());
+ }
+ throw new Error(message);
+}
+let state: any;
 try {
-  state = { ...base, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-} catch {
-  state = structuredClone(base);
+ backup();
+ state = {...structuredClone(base), ...(loadStoredState() || {})};
+} catch(error) {
+ stopUnsafeOperation(error);
 }
 state.tab = 'plano';
 state.exerciseEdits ||= {};
 state.extraExercises ||= {};
 state.weekRestDays ||= {};
 if(!state.anaScheduleNov17Applied){
+ try { backup('migration'); } catch(error) { stopUnsafeOperation(error); }
  const old={...state.exerciseEdits},checks={...state.weekChecks};
  state.anaPreviousWeekBackup={exerciseEdits:old,weekChecks:Object.fromEntries(Object.entries(checks).filter(([k])=>k.startsWith('2026-11-16:')))};
  const next={...old},nextChecks={...checks};
@@ -384,7 +399,7 @@ if(!state.anaScheduleNov17Applied){
   if(sources.some(([od,oj])=>checks['2026-11-16:'+od+':'+oj]))nextChecks[check]=true;else delete nextChecks[check];
  }
  state.exerciseEdits=next;state.weekChecks=nextChecks;state.weekRestDays['2026-11-16']=4;
- state.anaScheduleNov17Applied=true;localStorage.setItem(KEY,JSON.stringify(state));
+ state.anaScheduleNov17Applied=true;try { saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
 }
 
 
@@ -413,7 +428,10 @@ const referenceLoads = {
 };
 
 const planForDay = di => [...activePlan()[di][2], ...(state.extraExercises[extraKey(di)] || [])];
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => {
+ if(storageBlocked)throw new Error('Gravação bloqueada.');
+ try { saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
+};
 const el = document.getElementById('app');
 const esc = s =>
   String(s ?? '').replace(
@@ -623,7 +641,7 @@ function pelotonDayHTML(di) {
         .join('') || '<p class="muted">Nenhum registro ainda.</p>'
     }</div><section class="card"><h3>Comparativo de exames, sono, dieta e medidas</h3><p class="muted">Registre valores e compare a evolução do mesmo indicador entre datas. Comparação numérica não equivale a diagnóstico.</p><form id="health-metric-form"><label>Categoria<select name="category"><option>Exames</option><option>Sono</option><option>Dieta</option><option>Medidas</option></select></label><label>Indicador<input name="name" placeholder="Ex.: LDL, horas dormidas, água, cintura" required></label><div class="fields"><label>Valor<input name="value" type="number" step="any" required></label><label>Unidade<input name="unit" placeholder="mg/dL, h, L, cm" required></label></div><label>Data<input name="date" type="date" value="${date()}" required></label><label>Observações<textarea name="notes" placeholder="Jejum, sono, alimentação, contexto..."></textarea></label><button class="button" type="submit">Salvar indicador</button></form></section><section class="card"><h3>Histórico comparativo</h3>${(state.healthMetrics||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>{const older=(state.healthMetrics||[]).filter(y=>y.name.toLowerCase()===x.name.toLowerCase()&&y.unit===x.unit&&y.date<x.date).sort((a,b)=>b.date.localeCompare(a.date))[0];const delta=older?' · Diferença para '+esc(older.date)+': '+(Number(x.value)-Number(older.value)).toFixed(2)+' '+esc(x.unit):'';return '<div class="entry"><strong>'+esc(x.category)+' · '+esc(x.name)+': '+esc(x.value)+' '+esc(x.unit)+'</strong><p>'+esc(x.date)+delta+'</p><small>'+esc(x.notes)+'</small></div>'}).join('')||'<p class="muted">Nenhum indicador registrado.</p>'}</section><p class="notice">O aplicativo não substitui profissionais de saúde. Seus dados ficam apenas no navegador usado, sem sincronização ou criptografia clínica.</p>`;
   if (state.tab === 'perfil')
-    v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
+    v.innerHTML = `<h2>Meu perfil</h2><div class="card"><form id="profile-form"><label>Nome</label><input name="name" value="${esc(state.profile.name)}" required><div class="fields"><div><label>Idade</label><input name="age" type="number" min="18" max="110" value="${esc(state.profile.age)}"></div><div><label>Altura (cm) — opcional</label><input name="height" type="number" min="100" max="230" value="${esc(state.profile.height)}"></div></div><label>Objetivo</label><textarea name="goal">${esc(state.profile.goal)}</textarea><label>Quantos dias por semana pode se exercitar?</label><select name="days"><option value="">Ainda não definido</option>${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${String(state.profile.days) === String(n) ? 'selected' : ''}>${n} dia(s)</option>`).join('')}</select><label>Atividades atuais, limitações ou preferências</label><textarea name="routine">${esc(state.profile.routine || '')}</textarea><button class="button">Salvar perfil</button></form></div><div class="card"><h3>Meus dados</h3>${shouldRemindBackup()?'<div class="notice">Recomendamos exportar uma cópia dos seus dados pelo menos uma vez por mês.</div>':''}<p class="muted">Último backup confirmado: ${esc(getLastExportDate())}</p><button class="button ghost" id="export">Exportar backup JSON</button><label for="ana-import">Importar backup JSON</label><input id="ana-import" type="file" accept=".json,application/json"><p class="muted">A restauração substitui os dados atuais somente após confirmação. Uma cópia anterior fica neste navegador.</p><p class="muted">Para usar em outro aparelho, será necessário transferir o backup. Não há sincronização automática.</p></div>`;
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-plan-check]')) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); } });
 document.addEventListener('click', e => {
@@ -655,15 +673,13 @@ document.addEventListener('click', e => {
     }
   }
   if (t.id === 'export') {
-    const a = document.createElement('a');
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: 'application/json',
-    });
-    const u = URL.createObjectURL(blob);
-    a.href = u;
-    a.download = 'fitness46-ana-backup.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 1000);
+    try {
+      exportBackup(state);
+      if(confirm('O arquivo de backup foi salvo corretamente?')){
+        confirmBackupExport();
+        render();
+      }
+    } catch(error) { alert(String(error)); }
   }
 });
 document.addEventListener('submit', e => {
@@ -730,8 +746,8 @@ document.addEventListener('change', async e => {
       throw new Error('Formato de backup AnaFitness inválido.');
     if (!confirm('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
     const restored = {...structuredClone(base), ...data, tab:'inicio', exerciseEdits:data.exerciseEdits || {}, extraExercises:data.extraExercises || {}, weekRestDays:data.weekRestDays || {}};
-    localStorage.setItem(KEY + '-before-import-' + Date.now(), JSON.stringify(state));
-    localStorage.setItem(KEY, JSON.stringify(restored));
+    backup('import');
+    saveStoredState(restored);
     location.reload();
   } catch (err) {
     alert('Não foi possível importar: ' + (err instanceof Error ? err.message : 'arquivo inválido'));
