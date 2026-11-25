@@ -1,0 +1,10 @@
+export interface ExerciseEdit { name?: string; sets?: string; reps?: string; load?: string; loadUnit?: string; dose?: string; interval?: string; previousCompleted?: boolean }
+export type ExerciseRow = [name:string,dose:string,id?:string];
+export interface Profile { name:string; age?:string; goal?:string; weight?:string; waist?:string; height?:string; days?:string; routine?:string }
+export interface Activity { date:string; name:string; minutes:string; effort:string; notes?:string }
+export interface Meal { date:string; type:string; description:string }
+export interface Measurement { date:string; weight:string; waist?:string; notes?:string }
+export interface HealthNote { date:string; type:string; description:string }
+export interface HealthMetric { date:string; category:string; name:string; value:string; unit:string; notes?:string }
+export interface LegacyHistory { exerciseEdits:Record<string,ExerciseEdit>; weekChecks:Record<string,boolean>; unresolvedEdits:Record<string,ExerciseEdit>; unresolvedChecks:Record<string,boolean> }
+export interface AppState { profile:Profile; workouts:Activity[]; measurements:Measurement[]; meals:Meal[]; notes:HealthNote[]; plan:unknown[]; tab:string; schemaVersion?:number; weekChecks:Record<string,boolean>; exerciseEdits:Record<string,ExerciseEdit>; extraExercises:Record<string,ExerciseRow[]>; weekRestDays:Record<string,number>; healthMetrics?:HealthMetric[]; lipedemaLogs?:Record<string,string>[]; legacyHistoryV1?:LegacyHistory; anaPreviousWeekBackup?:{exerciseEdits:Record<string,ExerciseEdit>;weekChecks:Record<string,boolean>} }
