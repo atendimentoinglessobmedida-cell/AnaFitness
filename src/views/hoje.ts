@@ -1,0 +1,112 @@
+import { state, save } from '../state';
+import { esc } from '../utils';
+import { referenceLoads } from '../data/plano';
+import { activePlan, editKey, planForDay, previousExercise, goalLoad, getSelectedDay } from '../planState';
+import type { ExerciseEdit } from '../types';
+
+const SK = 'fitness46-hoje-sessao';
+interface Session { sets: Record<string, number>; skip: Record<string, boolean>; }
+const readSession = (): Session => {
+  try { const s = JSON.parse(sessionStorage.getItem(SK) || 'null'); if (s && s.sets && s.skip) return s as Session; } catch { /* sessão nova */ }
+  return { sets: {}, skip: {} };
+};
+const writeSession = (s: Session) => { try { sessionStorage.setItem(SK, JSON.stringify(s)); } catch { /* opcional */ } };
+
+let restEnd = 0;
+
+interface Info { ei: number; key: string; name: string; dose: string; sets: number; reps: string; load: string; unit: string; interval: string; strength: boolean; done: boolean; base: ExerciseEdit; }
+function info(di: number, ei: number): Info {
+  const rows = planForDay(di);
+  const [rawName, rawDose] = rows[ei];
+  const key = editKey(di, ei);
+  const own = state.exerciseEdits[key];
+  const prior = previousExercise(rawName);
+  const edit: ExerciseEdit = own || prior || {};
+  const reference = ei < activePlan()[di][2].length ? referenceLoads[rawName] : undefined;
+  const hasLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
+  const load = hasLoad ? String(edit.load ?? '') : (reference ? String(goalLoad(reference[0])) : '');
+  const unit = edit.loadUnit || (reference ? reference[1] : 'kg');
+  const name = edit.name || rawName;
+  const dose = own?.dose || (prior?.sets && prior?.reps ? prior.sets + ' × ' + prior.reps : prior?.dose) || rawDose;
+  const sm = /^(\d+)\s*[×x]\s*([^,]+)/.exec(dose);
+  const strength = !!sm || !!edit.sets;
+  const sets = Math.max(1, Number(edit.sets || sm?.[1] || 1));
+  const reps = String(edit.reps || sm?.[2] || '');
+  const defaultInterval = /leg press|hip thrust|agachamento/i.test(name) ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s';
+  const interval = edit.interval || defaultInterval;
+  const { previousCompleted: _ignored, ...base } = edit;
+  void _ignored;
+  return { ei, key, name, dose, sets, reps, load, unit, interval, strength, done: !!state.weekChecks[key], base };
+}
+const restSeconds = (interval: string) => { const n = (interval.match(/\d+/g) || []).map(Number); return n.length ? Math.max(...n) : 60; };
+const fmt = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const timerText = () => { const r = Math.ceil((restEnd - Date.now()) / 1000); return restEnd && r > 0 ? '⏱ Descanso ' + fmt(r) : ''; };
+
+export function renderHoje(v: HTMLElement) {
+  const di = getSelectedDay();
+  const [day, title] = activePlan()[di];
+  const sess = readSession();
+  const infos = planForDay(di).map((_, ei) => info(di, ei));
+  const doneCount = infos.filter(i => i.done).length;
+  const pending = infos.filter(i => !i.done);
+  const active = pending.filter(i => !sess.skip[i.key]);
+  const cur = active[0];
+  const head = '<h2>Treino de ' + esc(day) + '</h2><p class="muted">' + esc(title) + '</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso de hoje</span><strong>' + doneCount + ' de ' + infos.length + '</strong></div><div class="plan-track"><span style="width:' + Math.round(100 * doneCount / Math.max(1, infos.length)) + '%"></span></div></div>';
+  if (!pending.length) {
+    v.innerHTML = head + '<section class="card"><h3>🎉 Treino concluído</h3><p>Todos os exercícios de hoje foram marcados. Registre a atividade para guardar no histórico.</p><button class="button" data-tab="treinos">Registrar atividade</button> <button class="button ghost" data-tab="plano">Voltar para Meu Treino</button></section>';
+    return;
+  }
+  if (!cur) {
+    v.innerHTML = head + '<section class="card"><h3>Exercícios pulados</h3><p>Você pulou ' + pending.length + ' exercício(s). Quer retomar agora?</p><button class="button" data-hoje-unskip="1">Retomar pulados</button></section>';
+    return;
+  }
+  const n = sess.sets[cur.key] || 0;
+  const next = Math.min(cur.sets, n + 1);
+  const loadNum = Number(cur.load);
+  const hasLoad = cur.load !== '' && Number.isFinite(loadNum);
+  const step = hasLoad && loadNum >= 12 ? 2.5 : 1;
+  const ctl = cur.strength ? '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0"><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':-' + step + '" aria-label="Diminuir carga">−</button><div style="text-align:center"><div style="font-size:34px;font-weight:700">' + (hasLoad ? esc(cur.load) : '—') + '</div><small>kg · ' + esc(cur.unit.replace(/^kg\s*/i, '')) + '</small></div><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':' + step + '" aria-label="Aumentar carga">+</button></div>' : '';
+  const action = cur.strength
+    ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">✓ Concluí a série ' + next + ' de ' + cur.sets + '</button>'
+    : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
+  const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
+  v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + ctl + action + '<p id="hoje-timer" style="font-size:20px;font-weight:600;min-height:28px">' + timerText() + '</p><button class="button ghost" data-hoje-skiprest="1">Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + (cur.strength ? ' · descanso sugerido: ' + esc(cur.interval) : '') + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+}
+
+export function registerHoje(render: () => void) {
+  setInterval(() => {
+    const el = document.getElementById('hoje-timer');
+    if (!el || !restEnd) return;
+    const r = Math.ceil((restEnd - Date.now()) / 1000);
+    if (r > 0) { el.textContent = '⏱ Descanso ' + fmt(r); return; }
+    restEnd = 0;
+    el.textContent = '✓ Descanso concluído, próxima série!';
+    try { navigator.vibrate?.([200, 100, 200]); } catch { /* sem vibração */ }
+  }, 1000);
+  document.addEventListener('click', e => {
+    const t = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!t || state.tab !== 'hoje') return;
+    const d = t.dataset;
+    const di = getSelectedDay();
+    const at = (ei: string) => info(di, Number(ei));
+    if (d.hojeSet !== undefined) {
+      const i = at(d.hojeSet); const sess = readSession();
+      const n = (sess.sets[i.key] || 0) + 1;
+      sess.sets[i.key] = n; writeSession(sess);
+      let lastOfAll = false;
+      if (n >= i.sets) { state.weekChecks[i.key] = true; save(); lastOfAll = planForDay(di).every((_, ei) => state.weekChecks[editKey(di, ei)] || sess.skip[editKey(di, ei)]); }
+      restEnd = lastOfAll ? 0 : Date.now() + restSeconds(i.interval) * 1000;
+      render(); return;
+    }
+    if (d.hojeDone !== undefined) { const i = at(d.hojeDone); state.weekChecks[i.key] = true; save(); restEnd = 0; render(); return; }
+    if (d.hojeSkip !== undefined) { const i = at(d.hojeSkip); const sess = readSession(); sess.skip[i.key] = true; writeSession(sess); restEnd = 0; render(); return; }
+    if (d.hojeUnskip !== undefined) { writeSession({ ...readSession(), skip: {} }); render(); return; }
+    if (d.hojeSkiprest !== undefined) { restEnd = 0; const el = document.getElementById('hoje-timer'); if (el) el.textContent = ''; return; }
+    if (d.hojeLoad !== undefined) {
+      const [ei, delta] = d.hojeLoad.split(':'); const i = at(ei);
+      const cur = Number(i.load); const next = Math.max(0, Math.round(((Number.isFinite(cur) ? cur : 0) + Number(delta)) * 100) / 100);
+      state.exerciseEdits[i.key] = { ...i.base, name: i.name, sets: String(i.sets), reps: i.reps, load: String(next), loadUnit: i.unit, interval: i.interval, dose: i.dose };
+      save(); render();
+    }
+  });
+}

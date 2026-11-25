@@ -4,6 +4,7 @@ import { renderInicio } from './views/inicio';
 import { renderAtividade } from './views/atividade';
 import { renderNovembro } from './views/novembro';
 import { renderCiclo } from './views/ciclo';
+import { renderHoje, registerHoje } from './views/hoje';
 import { renderVideos } from './views/videos';
 import { renderAlimentacao } from './views/alimentacao';
 import { renderEvolucao } from './views/evolucao';
@@ -63,6 +64,7 @@ function render() {
   if (state.tab === 'plano') renderPlano(v!);
   if (state.tab === 'novembro') renderNovembro(v!);
   if (state.tab === 'ciclo') renderCiclo(v!);
+  if (state.tab === 'hoje') renderHoje(v!);
 
 
   if (state.tab === 'videos') renderVideos(v!);
@@ -113,5 +115,6 @@ function render() {
   if (state.tab === 'perfil') renderPerfil(v!);
 
 }
+registerHoje(render);
 registerEvents({render,weekKey,defaultRest,extraKey,anaNavHistory,shiftWeek,selectDay,getSelectedDay});
 render();
