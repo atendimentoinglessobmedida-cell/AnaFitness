@@ -323,6 +323,23 @@ const activePlan=()=>weekIndex===0?weeklyPlan:weeklyPlan.map((d,i)=>{
 });
 const editKey=(di,ei)=>weekIndex===0?di+':'+ei:weekKey()+':'+di+':'+ei;
 const extraKey=di=>weekIndex===0?String(di):weekKey()+':'+di;
+const normalizedExercise=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function previousExercise(name){
+ if(weekIndex===0)return undefined;
+ const norm=normalizedExercise(name);
+ const candidates=Object.entries(state.exerciseEdits||{}).filter(([k,v])=>v&&normalizedExercise(v.name)===norm&&(!/^\d{4}-/.test(k)||k.slice(0,10)<weekKey()));
+ const ranked=candidates.map(([k,v],i)=>({v,k,week:/^\d{4}-/.test(k)?k.slice(0,10):weeks[0],i,done:!!state.weekChecks[/^\d{4}-/.test(k)?k:weeks[0]+':'+k]})).sort((a,b)=>b.week.localeCompare(a.week)||Number(b.done)-Number(a.done)||b.i-a.i);
+ const archived=Object.values(state.anaPreviousWeekBackup?.exerciseEdits||{}).find(v=>normalizedExercise(v.name)===norm);
+ const previous=ranked[0]?.v||archived;
+ if(!previous)return undefined;
+ const result={...previous};
+ if(!result.sets&&norm==='panturrilha na maquina')result.sets='2';
+ if(!result.reps&&norm==='panturrilha na maquina')result.reps='15';
+ if(norm.includes('abdominal')&&norm.includes('supra')){result.sets='3';result.reps='20';}
+ if(norm==='cadeira abdutora'&&ranked.length&&ranked[0].week===weeks[0]){const loads=ranked.filter(x=>x.week===weeks[0]).map(x=>Number(x.v.load)).filter(x=>x>0);if(loads.length)result.load=String(Math.min(...loads));}
+ return result;
+}
+
 
 
 const base = {
@@ -513,14 +530,18 @@ function pelotonDayHTML(di) {
       <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></details>
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
       <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = week + ':' + di + ':' + ei; const checked = !!state.weekChecks[key];
-        const edit = state.exerciseEdits[editKey(di,ei)] || (weekIndex>0 ? Object.values(state.exerciseEdits).reverse().find(x=>x.name===name) : undefined) || {};
+        const ownEdit=state.exerciseEdits[editKey(di,ei)];
+        const prior=previousExercise(name);
+        const edit=ownEdit||prior||{};
+        const interval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
+        const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
         const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
         const load = hasSavedLoad ? edit.load : (reference ? String(reference[0]) : '');
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
         name = edit.name || name;
-        dose = edit.dose || dose;
-        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg' : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span></span></span></label>
+        dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
+        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${interval}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
         <details class="exercise-editor"><summary>Editar exercício</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
