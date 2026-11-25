@@ -1,4 +1,3 @@
-import { state } from '../state';
 import { esc } from '../utils';
 export function renderVideos(v: HTMLElement) {
  {
