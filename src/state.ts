@@ -1,6 +1,7 @@
 import { backup, loadStoredState, saveStoredState, exportOriginalData } from './backup';
 import { migrateState, SCHEMA_VERSION } from './migrations';
-export const base = {
+import type { AppState } from './types';
+export const base: AppState = {
   profile: {
     name: 'Ana Tassi',
     age: '46',
@@ -15,6 +16,9 @@ export const base = {
   meals: [],
   notes: [],
   weekChecks: {},
+  exerciseEdits: {},
+  extraExercises: {},
+  weekRestDays: {},
   plan: [],
   tab: 'inicio',
 };
@@ -31,10 +35,10 @@ export function stopUnsafeOperation(error: unknown): never {
  }
  throw new Error(message);
 }
-export let state: any;
+export let state: AppState;
 try {
  backup();
- state = {...structuredClone(base), ...(loadStoredState() || {})};
+ state = {...structuredClone(base), ...(loadStoredState() || {})} as AppState;
 } catch(error) {
  stopUnsafeOperation(error);
 }
@@ -43,7 +47,7 @@ state.exerciseEdits ||= {};
 state.extraExercises ||= {};
 state.weekRestDays ||= {};
 if(state.schemaVersion!==SCHEMA_VERSION){
- try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated; }
+ try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated as AppState; }
  catch(error){stopUnsafeOperation(error);}
 }
 export const save = () => {
