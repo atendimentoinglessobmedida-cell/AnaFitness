@@ -306,10 +306,24 @@ for(const [day,name,dose] of adrianOptions){
 for(const day of [1,3])weeklyPlan[day][3]+=' Exercícios do carrossel Adrian Lubenow são alternativas de substituição: escolha no máximo um movimento equivalente com o personal, sem somar todos à sessão. Respeite dor, inchaço e recuperação.';
 // Retirar elevação lateral isolada dos dois dias de superiores; manter a versão combinada.
 for(const d of [0,2]) weeklyPlan[d][2] = weeklyPlan[d][2].filter(x=>x[0] !== 'Elevação lateral leve');
-const PLAN_WEEK = '2026-11-16';
-const planDates = ['16/11', '17/11', '18/11', '19/11', '20/11', '21/11', '22/11'];
-let selectedPlanDay = 0;
-const weekKey = () => PLAN_WEEK;
+const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28'];
+const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa'];
+const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
+let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
+let selectedPlanDay=0;
+const weekKey=()=>weeks[weekIndex];
+const datesForWeek=()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});});
+const defaultRest=()=>weekIndex===0?4:weekIndex===1?0:6;
+const activePlan=()=>weekIndex===0?weeklyPlan:weeklyPlan.map((d,i)=>{
+ const source=i===4?weeklyPlan[0]:d;
+ const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);
+ if(i===4){items[items.length-1]=['Funcional de baixo impacto (se houver)','15–20 min, substitui cardio'];}
+ if(i===5||i===6){items[0]=['Caminhada ou bicicleta confortável','15–25 min, ritmo conversável'];}
+ return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+(weekIndex===6?'Reduza volume e intensidade.':weekIndex===3||weekIndex===4?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
+});
+const editKey=(di,ei)=>weekIndex===0?di+':'+ei:weekKey()+':'+di+':'+ei;
+const extraKey=di=>weekIndex===0?String(di):weekKey()+':'+di;
+
 
 const base = {
   profile: {
@@ -380,7 +394,7 @@ const referenceLoads = {
   'Abdominal na máquina': [15, 'kg indicados na máquina'],
 };
 
-const planForDay = di => [...weeklyPlan[di][2], ...(state.extraExercises[di] || [])];
+const planForDay = di => [...activePlan()[di][2], ...(state.extraExercises[extraKey(di)] || [])];
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const el = document.getElementById('app');
 const esc = s =>
@@ -482,21 +496,22 @@ function pelotonDayHTML(di) {
 }
   if (state.tab === 'plano') {
     const week = weekKey();
-    const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : 6;
-    const count = weeklyPlan.reduce((sum, day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
-    const completed = weeklyPlan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length), 0);
+    const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
+    const planDates=datesForWeek(); const plan=activePlan();
+    const count = plan.reduce((sum, day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
+    const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length), 0);
     const di = selectedPlanDay;
-    const [day, title, , finish] = weeklyPlan[di];
+    const [day, title, , finish] = plan[di];
     const items = planForDay(di);
     const dayCompleted = items.filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length;
-    v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana de 16 a 22 de novembro de 2026 💜</h2><p>Segunda e quarta: superiores + aula Bike Indoor Bluefit de 30 min intensa; terça e quinta: pernas com aquecimento na esteira inclinação 6%; sexta folga; sábado HIIT adaptado, funcional e alongamento; domingo HIIT opcional curto + braços, abdômen e glúteos. Cargas mantidas e editáveis.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
+    v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===weeks.length-1?'disabled':''}>Próxima →</button></div><p>${phases[weekIndex]} · cargas editáveis, descanso flexível e registros por semana.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
       <div class="notice"><strong>Cargas de referência editáveis</strong><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></div>
-      <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${weeklyPlan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
+      <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
       <div class="plan-rest"><strong>Descanso flexível</strong><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></div>
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
       <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = week + ':' + di + ':' + ei; const checked = !!state.weekChecks[key];
-        const edit = state.exerciseEdits[di + ':' + ei] || {};
-        const reference = ei < weeklyPlan[di][2].length ? referenceLoads[name] : undefined;
+        const edit = state.exerciseEdits[editKey(di,ei)] || (weekIndex>0 ? Object.values(state.exerciseEdits).reverse().find(x=>x.name===name) : undefined) || {};
+        const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
         const load = hasSavedLoad ? edit.load : (reference ? String(reference[0]) : '');
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
@@ -504,7 +519,7 @@ function pelotonDayHTML(di) {
         dose = edit.dose || dose;
         return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg' : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span></span></span></label>
         <details class="exercise-editor"><summary>Editar exercício</summary>
-          <form data-exercise-edit="${di}:${ei}">
+          <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
             <div class="edit-fields">
               <label>Séries<input name="sets" type="number" min="1" max="100" value="${esc(edit.sets || '')}"></label>
@@ -586,12 +601,13 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.restDay !== undefined) {
     const week = weekKey();
-    const currentRest = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : 6;
+    const currentRest = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
     state.weekRestDays[week] = currentRest === Number(t.dataset.restDay) ? -1 : Number(t.dataset.restDay);
     save();
     render();
     return;
   }
+  if (t.dataset.weekShift !== undefined) { weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+Number(t.dataset.weekShift))); selectedPlanDay=0; render(); return; }
   if (t.dataset.planDay !== undefined) { selectedPlanDay = Number(t.dataset.planDay); render(); return; }
   if (t.id === 'ana-back') { state.tab=anaNavHistory.pop()||'inicio'; save(); render(); return; }
   if (t.dataset.tab) {
@@ -635,7 +651,7 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form).entries());
     if (!String(data.name).trim() || !String(data.dose).trim()) return;
-    (state.extraExercises[selectedPlanDay] ||= []).push([String(data.name).trim(), String(data.dose).trim()]);
+    (state.extraExercises[extraKey(selectedPlanDay)] ||= []).push([String(data.name).trim(), String(data.dose).trim()]);
     save();
     render();
     return;
