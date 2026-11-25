@@ -306,20 +306,44 @@ for(const [day,name,dose] of adrianOptions){
 for(const day of [1,3])weeklyPlan[day][3]+=' Exercícios do carrossel Adrian Lubenow são alternativas de substituição: escolha no máximo um movimento equivalente com o personal, sem somar todos à sessão. Respeite dor, inchaço e recuperação.';
 // Retirar elevação lateral isolada dos dois dias de superiores; manter a versão combinada.
 for(const d of [0,2]) weeklyPlan[d][2] = weeklyPlan[d][2].filter(x=>x[0] !== 'Elevação lateral leve');
-const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28'];
-const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa'];
+const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25','2027-02-01','2027-02-08','2027-02-15','2027-02-22'];
+const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa','Retomada de janeiro','Progressão','Consolidação','Fortalecimento','Recuperação (deload)','Retomada de fevereiro','Progressão','Avaliação'];
+// Metas por semana: [séries nos principais, repetições, fator sobre a carga-base, orientação]
+const weekGoals=[null,
+ [2,'10–12',1,'Retomada: cargas-base, técnica e 2–3 repetições em reserva.'],
+ [2,'10–12',1,'Adaptação: mantenha as cargas-base; se tolerou bem, passe a 3 séries nos principais.'],
+ [3,'10–12',1,'Chegue a 12 repetições em todas as séries antes de subir a carga.'],
+ [3,'10–12',1.1,'Primeira subida (≈ +10%), só onde fez 12 repetições em duas sessões seguidas.'],
+ [2,'10–12',1.1,'Manutenção de fim de ano: mesma carga, 2 séries, sem buscar o limite.'],
+ [2,'12–15',0.8,'Recuperação: cargas ≈ 20% menores, mais mobilidade e caminhada.'],
+ [3,'10–12',1.1,'Retomada de janeiro: volte a 3 séries com a carga tolerada em dezembro.'],
+ [3,'10–12',1.15,'Suba o menor degrau onde completou 12 repetições.'],
+ [3,'10–12',1.15,'Consolide a técnica; não force a subida se houver cansaço.'],
+ [3,'10–12',1.2,'Segunda subida (≈ +20% sobre a base), só se estiver confortável.'],
+ [2,'12–15',0.9,'Recuperação: cargas ≈ 10% menores, 2 séries.'],
+ [3,'10–12',1.2,'Retomada do bloco de fevereiro: volte ao nível de 25/01.'],
+ [3,'10–12',1.25,'Terceira subida (≈ +25%), apenas onde completou 12 repetições.'],
+ [3,'10–12',1.25,'Avaliação: repita as cargas de 15/02, registre medidas e reavalie metas com o personal.']
+];
+const goalPct=()=>weekGoals[weekIndex]?.[2]??1;
+const isDeload=()=>goalPct()<1;
+const loadAt=(base,p)=>{if(p===1)return base;const step=base>=12?2.5:1;return Math.max(step,Math.round(base*p/step)*step);};
+const goalLoad=base=>weekIndex===0?base:loadAt(base,goalPct());
+const backupNoticeHTML=()=>{const last=state?.settings?.lastExport;const days=last?Math.floor((Date.now()-new Date(last+'T12:00:00').getTime())/86400000):null;if(days!==null&&days<=30)return '';return '<section class="notice"><strong>💾 Faça um backup</strong><p>'+(last?'Último backup há '+days+' dias.':'Você ainda não exportou um backup.')+' Vá em Perfil e toque em Exportar, e guarde o arquivo no Drive ou no e-mail.</p><button class="button ghost" data-tab="perfil">Abrir Perfil</button></section>';};
+const weekGoalHTML=()=>{const g=weekGoals[weekIndex];if(!g)return '';const pct=Math.round((g[2]-1)*100);return '<section class="card"><h3>🎯 Meta da semana · '+esc(phases[weekIndex])+'</h3><p>Séries nos principais: <strong>'+g[0]+'</strong> · repetições: <strong>'+g[1]+'</strong> · cargas: <strong>'+(pct===0?'base':(pct>0?'+':'−')+Math.abs(pct)+'% sobre a base')+'</strong></p><p>'+esc(g[3])+'</p></section>';};
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
 let selectedPlanDay=(todayLocal.getDay()+6)%7;
 const weekKey=()=>weeks[weekIndex];
 const datesForWeek=()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});});
-const defaultRest=()=>weekIndex===0?4:weekIndex===1?0:6;
+const restSetting=()=>Number.isInteger(state?.settings?.defaultRest)?state.settings.defaultRest:null;
+const defaultRest=()=>restSetting()??(weekIndex===0?4:weekIndex===1?0:6);
 const activePlan=()=>weekIndex===0?weeklyPlan:weeklyPlan.map((d,i)=>{
  const source=i===4?weeklyPlan[0]:d;
  const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);
  if(i===4){items[items.length-1]=['Funcional de baixo impacto (se houver)','15–20 min, substitui cardio'];}
  if(i===5||i===6){items[0]=['Caminhada ou bicicleta confortável','15–25 min, ritmo conversável'];}
- return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+(weekIndex===6?'Reduza volume e intensidade.':weekIndex===3||weekIndex===4?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
+ return [d[0],i===4?'Superiores + funcional adaptado':source[1].replace(' · realizado',''),items,'Ajuste à recuperação; não some aulas ao cardio. '+(goalPct()<1?'Reduza volume e intensidade.':weekIndex>=3?'Progrida somente se confortável, mantendo 2–3 repetições em reserva.':'Mantenha cargas toleradas.')];
 });
 const editKey=(di,ei)=>weekIndex===0?di+':'+ei:weekKey()+':'+di+':'+ei;
 const extraKey=di=>weekIndex===0?String(di):weekKey()+':'+di;
@@ -367,10 +391,13 @@ try {
 } catch {
   state = structuredClone(base);
 }
+// Backup automático diário (mantém os 3 mais recentes) antes de qualquer migração.
+try{const raw=localStorage.getItem(KEY);if(raw){const bk=KEY+'-auto-'+new Date().toISOString().slice(0,10);if(!localStorage.getItem(bk))localStorage.setItem(bk,raw);Object.keys(localStorage).filter(k=>k.startsWith(KEY+'-auto-')).sort().slice(0,-3).forEach(k=>localStorage.removeItem(k));}}catch{}
 state.tab = 'plano';
 state.exerciseEdits ||= {};
 state.extraExercises ||= {};
 state.weekRestDays ||= {};
+state.settings ||= {};
 if(!state.anaScheduleNov17Applied){
  const old={...state.exerciseEdits},checks={...state.weekChecks};
  state.anaPreviousWeekBackup={exerciseEdits:old,weekChecks:Object.fromEntries(Object.entries(checks).filter(([k])=>k.startsWith('2026-11-16:')))};
@@ -465,6 +492,7 @@ const tabs = [
   ['plano', 'Meu Treino'],
   ['lipedema', '💜 Lipedema'],
   ['novembro', 'Novembro 2026'],
+  ['ciclo', 'Plano Dez–Fev'],
   ['videos', 'Vídeos We Flow'],
   ['spotify', 'Spotify Fitness'],
   ['alimentacao', 'Alimentação'],
@@ -472,6 +500,13 @@ const tabs = [
   ['saude', 'Saúde'],
   ['perfil', 'Perfil'],
 ];
+const cicloHTML=()=>{
+  const dt=w=>new Date(w+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  const cols=[[4,'14/12'],[10,'25/01'],[14,'22/02']];
+  const rows=Object.entries(referenceLoads).filter(([n])=>!/Elevação lateral/.test(n)).map(([n,[b]])=>'<tr><td>'+esc(n)+'</td><td>'+b+'</td>'+cols.map(([i])=>'<td>'+loadAt(b,weekGoals[i][2])+'</td>').join('')+'</tr>').join('');
+  const wk=weeks.map((w,i)=>weekGoals[i]?'<div class="entry"><div class="row"><strong>'+dt(w)+' · '+esc(phases[i])+'</strong></div><small>'+weekGoals[i][0]+' séries · '+weekGoals[i][1]+' rep · cargas '+(weekGoals[i][2]===1?'base':Math.round(weekGoals[i][2]*100)+'% da base')+'</small><p>'+esc(weekGoals[i][3])+'</p></div>':'').join('');
+  return '<h2>Plano Dezembro a Fevereiro</h2><div class="notice">Cargas-alvo em kg, sobre as cargas-base do app. Só suba quando completar 12 repetições com 2–3 em reserva e sem dor ou inchaço. Valide com o personal e com o médico.</div><div class="card"><h3>Semana-tipo</h3><p>Seg: Bike Indoor + Inferiores A reduzido · Ter: Superiores A · Qua: Bike Indoor + core e mobilidade · Qui: Inferiores B · Sex: Funcional à noite · Sáb: Superiores B + caminhada · Dom: recuperação. Descanso: segunda ou sexta, ou nenhum, em Meu Treino.</p></div><div class="card"><h3>Cargas-alvo (kg)</h3><div style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr><th align="left">Exercício</th><th>Base</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr>'+rows+'</table></div></div><div class="card"><h3>Semana a semana</h3>'+wk+'</div>';
+};
 function render() {
   el.innerHTML = `<style>
   body{background:#faf8fc} header{background:white;color:#39234d;padding:12px 16px;border-bottom:1px solid #eee5f2} header .avatar{width:46px;height:46px;border-radius:12px} header h1{font-size:23px;margin:0} header p{font-size:12px;color:#786c81} main.wrap{padding:12px 14px 100px;max-width:760px} .ana-bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:white;border-top:1px solid #e9e0ef;box-shadow:0 -4px 18px #39235e0a} .ana-bottom button{border:0;border-radius:12px;padding:8px 4px;font-size:12px;display:grid;gap:3px;justify-items:center} .ana-bottom button span{font-size:20px} .ana-menu{display:grid;gap:8px} .ana-menu button{text-align:left;justify-content:space-between;background:white;color:#39234d;border:1px solid #eee5f2;width:100%} .plan-hero{padding:14px!important;background:#f0e8f7!important;color:#39234d!important;border:1px solid #e5d8eb;box-shadow:none!important} .plan-hero h2{font-size:21px;margin:4px 0 8px} .plan-hero p{font-size:12px} .plan-hero .plan-eyebrow{display:none} .plan-progress{background:#fff!important;color:#39234d!important} .plan-day-nav{margin:12px 0!important} .plan-day-nav button{padding:8px 2px!important;min-width:0} .plan-exercise{padding:12px!important;box-shadow:none!important} .plan-heading{padding:12px!important} .exercise-editor{margin-top:3px} .exercise-editor summary{padding:6px 0} .plan-rest{margin:8px 0!important} footer{padding-bottom:90px!important} .ana-back{margin:0 0 10px} .ana-week-help{font-size:13px;margin:8px 0} .ana-week-help summary{cursor:pointer;color:#75459a} 
@@ -526,9 +561,10 @@ function pelotonDayHTML(di) {
     const items = planForDay(di);
     const dayCompleted = items.filter((_, ei) => state.weekChecks[week + ':' + di + ':' + ei]).length;
     v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===weeks.length-1?'disabled':''}>Próxima →</button></div><p>${phases[weekIndex]} · cargas editáveis, descanso flexível e registros por semana.</p><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
+      ${backupNoticeHTML()}${weekGoalHTML()}
       <details class="ana-week-help"><summary>Cargas de referência e segurança</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
       <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong></button>`).join('')}</div>
-      <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button></details>
+      <details class="ana-week-help"><summary>Alterar dia de descanso</summary><p>Escolha o dia de folga desta semana, sem perder o plano dos demais dias.</p><button type="button" data-rest-day="${di}" class="button ghost">${restDay === di ? '✓ Descanso selecionado — tocar para remover' : 'Marcar ' + esc(day) + ' como descanso'}</button>${[0,2,4].includes(restDay) ? '<p class="notice">Este descanso cai em dia de aula (bike seg/qua, funcional sex à noite). Confirme se quer mesmo faltar.</p>' : ''}<p class="muted">Descanso padrão das próximas semanas:</p><div style="display:flex;gap:6px;flex-wrap:wrap">${[['0','Segunda'],['4','Sexta'],['-1','Sem descanso fixo'],['auto','Automático']].map(([n,l]) => { const cur = restSetting(); const on = n === 'auto' ? cur === null : cur === Number(n); return '<button type="button" data-default-rest="'+n+'" class="button '+(on?'':'ghost')+'">'+(on?'✓ ':'')+l+'</button>'; }).join('')}</div></details>
       <section class="plan-workout"><div class="plan-heading"><div><span class="plan-kicker">${planDates[di]} · ${esc(day.toUpperCase())}</span><h3>${esc(title)}</h3><p>${items.length} atividades · cerca de 40–50 min, ajustável</p></div><span class="plan-count">${dayCompleted}/${items.length}</span></div>
       <div class="plan-exercises">${items.map(([name,dose],ei) => { const key = week + ':' + di + ':' + ei; const checked = !!state.weekChecks[key];
         const ownEdit=state.exerciseEdits[editKey(di,ei)];
@@ -539,13 +575,13 @@ function pelotonDayHTML(di) {
         const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
         const reference = ei < plan[di][2].length ? referenceLoads[name] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
-        const load = hasSavedLoad ? edit.load : (reference ? String(reference[0]) : '');
+        const load = hasSavedLoad ? edit.load : (reference ? String(goalLoad(reference[0])) : '');
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
         name = edit.name || name;
         dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
-        const progression=weekKey()>='2026-11-30'&&weekKey()<='2026-12-21'&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
+        const progression=weekKey()>='2026-11-30'&&weekKey()<='2027-02-22'&&!isDeload()&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
         const nextReps=Number(prior?.reps)<15?String(Number(prior?.reps)+1):'12';
-        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? ' (referência)' : ''}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
+        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong><small>${esc(dose)}</small><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\\d+)\\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\\s*[×x]\\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${!hasSavedLoad && load !== '' ? (weekIndex>0&&goalPct()!==1 ? ' (meta da semana)' : ' (referência)') : ''}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}${weekIndex>0&&reference&&goalPct()!==1?`<span class="tag">Meta: ${goalLoad(reference[0])} kg</span>`:''}</span>${weekIndex>0?`<small>${ownEdit?'Editado nesta semana':prior?'Referência do histórico · mantenha se confortável':'Sem histórico correspondente · ajuste a carga com orientação'}</small>`:''}</span></label>
          ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: avaliar o menor incremento disponível na mesma máquina e retornar a 12 repetições.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" value="${nextReps}" required></label><label>Carga (kg)<input name="load" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
         <details class="exercise-editor"><summary>✎ Editar séries, repetições, carga e descanso</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
@@ -574,6 +610,7 @@ function pelotonDayHTML(di) {
       </section>
       <details class="plan-tips"><summary>Orientações para treinar com segurança</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva. Descanse 60–90 segundos entre séries principais.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
   }
+  if (state.tab === 'ciclo') v.innerHTML = cicloHTML();
   if (state.tab === 'novembro') {
     v.innerHTML = `<h2>Novembro 2026 · 9 a 30</h2><p class="muted">Unidade exclusiva: Bluefit Vila Galvão, Guarulhos. Plano sugerido para emagrecimento, preservação muscular e manejo de sintomas. Bike Indoor e Funcional somente nesta unidade, com horários ainda sujeitos à confirmação.</p><div class="notice">Bluefit Vila Galvão: Ana prefere Bike Indoor nas manhãs de segunda e quarta e Funcional às 6h50 nas sextas. Esses horários são relatados, não confirmados na grade oficial. Confirme antes de comparecer. Nos dias de aula, substitua o cardio planejado, não some treinos intensos. Se houver dor ou inchaço maior, reduza ou descanse.</div><p><a href="https://www.bluefit.com.br/academia/vila-galvao" target="_blank" rel="noopener noreferrer">Consultar grade oficial da Bluefit Vila Galvão ↗</a></p>${novemberPlan.map(([day,task]) => `<div class="entry"><strong>${day.split('-').reverse().slice(0,2).join('/')} · ${esc(task)}</strong><p class="muted">${task.includes('confirmar') ? 'Aula sugerida, não confirmada pela academia.' : 'Planejamento sugerido; adapte conforme disposição.'}</p></div>`).join('')}<div class="notice">Progressão: começar com bicicleta leve a moderada, em ritmo conversável, e aumentar duração gradualmente apenas se não houver piora de sintomas. Funcional sem saltos e sem movimentos que causem dor cervical ou nas pernas. Revise com profissional habilitado.</div>`;
   }
@@ -629,6 +666,13 @@ document.addEventListener('change', e => { if (e.target.matches('[data-plan-chec
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.defaultRest !== undefined) {
+    state.settings ||= {};
+    if (t.dataset.defaultRest === 'auto') delete state.settings.defaultRest; else state.settings.defaultRest = Number(t.dataset.defaultRest);
+    save();
+    render();
+    return;
+  }
   if (t.dataset.restDay !== undefined) {
     const week = weekKey();
     const currentRest = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
@@ -655,6 +699,7 @@ document.addEventListener('click', e => {
     }
   }
   if (t.id === 'export') {
+    state.settings ||= {}; state.settings.lastExport = date(); save();
     const a = document.createElement('a');
     const blob = new Blob([JSON.stringify(state, null, 2)], {
       type: 'application/json',
