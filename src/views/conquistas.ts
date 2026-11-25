@@ -1,7 +1,7 @@
 import { state } from '../state';
 import { esc } from '../utils';
 export function rewards46(){
- const checks=Object.entries({...state.legacyHistoryV1?.unresolvedChecks,...state.weekChecks}).filter(([k,v])=>v);const weeks:Record<string,Set<string>>={};checks.forEach(([k])=>{const w=k.split(':')[0];(weeks[w]||=new Set()).add(k.split(':')[1]);});
+ const checks=Object.entries({...state.legacyHistoryV1?.unresolvedChecks,...state.weekChecks}).filter(([,v])=>v);const weeks:Record<string,Set<string>>={};checks.forEach(([k])=>{const w=k.split(':')[0];(weeks[w]||=new Set()).add(k.split(':')[1]);});
  const completedDays=Object.values(weeks).reduce((n,s)=>n+s.size,0);
  const weekly=Object.values(weeks).filter(s=>s.size>=6).length;
  const xp=completedDays*50+weekly*100;

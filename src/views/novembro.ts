@@ -1,4 +1,3 @@
-import { state } from '../state';
 import { esc } from '../utils';
 import { novemberPlan } from '../data/plano';
 export function renderNovembro(v: HTMLElement) {
