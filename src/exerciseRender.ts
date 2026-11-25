@@ -9,7 +9,7 @@ export function refreshExercise(form: HTMLFormElement) {
  if (!article) return;
  const oldKey = key(form);
  const editKey = article.querySelector<HTMLFormElement>('form[data-exercise-edit]')?.dataset.exerciseEdit;
- const scrollX = window.scrollX, scrollY = window.scrollY;
+ const scrollX = window.scrollX;
  const top = article.getBoundingClientRect().top;
  const active = document.activeElement;
  const focused = active instanceof HTMLElement && article.contains(active) ? active : null;
@@ -33,5 +33,7 @@ export function refreshExercise(form: HTMLFormElement) {
      try {target.setSelectionRange(selection[0],selection[1]);} catch { /* numeric inputs do not support text selection */ }
    }
  }
- window.scrollTo({left:scrollX,top:scrollY+replacement.getBoundingClientRect().top-top,behavior:'instant'});
+ window.scrollTo({left:scrollX,top:window.scrollY+replacement.getBoundingClientRect().top-top,behavior:'instant'});
 }
+
+export function refreshProgress(){const view=document.getElementById('view');if(!view)return;const fresh=document.createElement('div');renderPlano(fresh);for(const selector of ['.plan-progress','.plan-count']){const old=view.querySelector(selector),next=fresh.querySelector(selector);if(old&&next)old.replaceWith(next);}}
