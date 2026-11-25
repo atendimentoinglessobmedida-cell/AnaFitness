@@ -19,6 +19,11 @@ document.addEventListener('change', e => { if (e.target instanceof HTMLInputElem
 document.addEventListener('click', e => {
   const t = e.target instanceof Element ? e.target.closest('button') : null;
   if (!t) return;
+  if(t.dataset.loadStep!==undefined){
+    const input=t.closest('form')?.querySelector<HTMLInputElement>('input[name="load"]');
+    if(input){const n=input.valueAsNumber;input.value=String(Math.max(0,Math.round(((Number.isFinite(n)?n:0)+Number(t.dataset.loadStep))*100)/100));input.dispatchEvent(new Event('input',{bubbles:true}));}
+    return;
+  }
   if (t.dataset.defaultRest !== undefined) {
     state.settings ||= {};
     if (t.dataset.defaultRest === 'auto') delete state.settings.defaultRest; else state.settings.defaultRest = Number(t.dataset.defaultRest);
