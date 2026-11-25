@@ -1,0 +1,52 @@
+import { backup, loadStoredState, saveStoredState, exportOriginalData } from './backup';
+import { migrateState, SCHEMA_VERSION } from './migrations';
+export const base = {
+  profile: {
+    name: 'Ana Tassi',
+    age: '46',
+    goal: 'Perda de peso com fortalecimento e condicionamento',
+    weight: '',
+    waist: '',
+    height: '',
+    days: '',
+  },
+  workouts: [],
+  measurements: [],
+  meals: [],
+  notes: [],
+  weekChecks: {},
+  plan: [],
+  tab: 'inicio',
+};
+let storageBlocked = false;
+export function stopUnsafeOperation(error: unknown): never {
+ storageBlocked = true;
+ const message = error instanceof Error ? error.message : String(error);
+ const root = document.getElementById('app');
+ if(root){
+  root.innerHTML='<main class="wrap"><section class="card"><h2>Proteção dos seus dados</h2><p id="storage-error"></p><p>Os dados existentes não serão substituídos por um estado vazio.</p><button class="button" id="recover-original">Exportar dados originais</button><p><button class="button ghost" id="retry-storage">Tentar novamente</button></p></section></main>';
+  root.querySelector('#storage-error')!.textContent=message;
+  root.querySelector('#recover-original')!.addEventListener('click',()=>{try{exportOriginalData();}catch(e){alert(String(e));}});
+  root.querySelector('#retry-storage')!.addEventListener('click',()=>location.reload());
+ }
+ throw new Error(message);
+}
+export let state: any;
+try {
+ backup();
+ state = {...structuredClone(base), ...(loadStoredState() || {})};
+} catch(error) {
+ stopUnsafeOperation(error);
+}
+state.tab = 'plano';
+state.exerciseEdits ||= {};
+state.extraExercises ||= {};
+state.weekRestDays ||= {};
+if(state.schemaVersion!==SCHEMA_VERSION){
+ try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated; }
+ catch(error){stopUnsafeOperation(error);}
+}
+export const save = () => {
+ if(storageBlocked)throw new Error('Gravação bloqueada.');
+ try { saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
+};
