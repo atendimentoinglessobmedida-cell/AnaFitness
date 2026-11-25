@@ -26,7 +26,7 @@ export function renderPlano(v: HTMLElement) {
     const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
     const planDates=datesForWeek(); const plan=activePlan();
     const count = plan.reduce((sum, _day, i) => sum + (i === restDay ? 0 : planForDay(i).length), 0);
-    const completed = plan.reduce((sum, day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[editKey(di,ei)]).length), 0);
+    const completed = plan.reduce((sum, _day, di) => sum + (di === restDay ? 0 : planForDay(di).filter((_, ei) => state.weekChecks[editKey(di,ei)]).length), 0);
     const di = selectedPlanDay;
     const [day, title, , finish] = plan[di];
     const items = planForDay(di);
