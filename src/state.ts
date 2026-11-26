@@ -51,7 +51,9 @@ if(state.schemaVersion!==SCHEMA_VERSION){
  try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated as AppState; }
  catch(error){stopUnsafeOperation(error);}
 }
+export const saveListeners: (() => void)[] = [];
 export const save = () => {
  if(storageBlocked)throw new Error('Gravação bloqueada.');
  try { saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
+ for(const f of saveListeners){try{f();}catch{/* listeners opcionais */}}
 };

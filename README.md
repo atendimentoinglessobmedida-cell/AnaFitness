@@ -23,3 +23,9 @@ Framework Vite, comando `npm run build`, saída `dist`. Não requer variáveis A
 ## Dados
 
 Chave localStorage: `fitness46-ana-tassi-v1`. Exporte um backup JSON no Perfil antes de atualizar ou importar dados. Backups locais não substituem cópias externas. Não limpe o armazenamento do navegador.
+
+## Nuvem opcional (sem login)
+1. Crie um projeto no Supabase e execute `docs/nuvem-supabase.sql` no SQL Editor.
+2. Na Vercel (Settings → Environment Variables), crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave anon/publishable) e publique de novo.
+3. No app: Perfil → Nuvem → Ativar. Para outro aparelho, use o mesmo código em "Já tenho um código".
+Sem essas variáveis, a seção não aparece e o app funciona só localmente.
