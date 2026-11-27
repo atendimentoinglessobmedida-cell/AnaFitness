@@ -10,18 +10,18 @@ const PELOTON_WEEKLY = [
   [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Yoga · 15 min Focus Flow Riders','https://www.onepeloton.com/classes/yoga-for-cross-training']],
   [['Bike · Low Impact Ride 15–20 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Callie Gullickson','https://www.onepeloton.com/classes/bodyweight-exercises']],
   [['Corrida progressiva · 20–25 min opcional','https://www.onepeloton.com/classes/running'],['Yoga · 10 min Restorative','https://www.onepeloton.com/classes/10-minute-workouts']],
-  [['Corrida HIIT progressiva · 20–30 min (ou bike)','https://www.onepeloton.com/classes/running'],['Core · 15 min Robin Arzón','https://www.onepeloton.com/classes']],
-  [['Corrida de recuperação opcional · 15–20 min','https://www.onepeloton.com/classes/running'],['Yoga · 10 min For Runners','https://www.onepeloton.com/classes/yoga-for-cross-training']]
+  [['Caminhada inclinada · 30 min (sábado ou domingo)','https://www.onepeloton.com/classes/running'],['Core · 15 min Robin Arzón','https://www.onepeloton.com/classes']],
+  [['Caminhada leve de recuperação opcional','https://www.onepeloton.com/classes/running'],['Yoga · 10 min For Runners','https://www.onepeloton.com/classes/yoga-for-cross-training']]
 ];
 const ANA_RUNNING_PROGRESS = [
  'Terça · HIIT: 5 min aquecer; 6 × (1 min forte + 2 min recuperação); 5 min desacelerar. Velocidade dos tiros conforme esforço 7–8/10.',
  'Sexta · progressivo opcional: 5 min aquecer; 3 blocos de 4 min aumentando gradualmente a velocidade, separados por 2 min confortáveis; 5 min desacelerar. Não fazer se o funcional já for intenso.',
- 'Sábado · HIIT progressivo: 5 min aquecer; 5 × (2 min forte + 2 min recuperação); 5 min desacelerar. Esforço 7–8/10, sem sprint máximo.',
- 'Domingo · recuperação opcional, sem HIIT; preferir yoga se houver fadiga.'
+ 'Sábado · caminhada inclinada: 30 min, inclinação 12%, velocidade 6 km/h. Se sábado for descanso, fazer domingo; reduzir se necessário.',
+ 'Domingo · recuperação ou caminhada inclinada semanal se sábado foi descanso; não repetir nos dois dias.'
 ];
 function pelotonDayHTML(di:number) {
   const links = PELOTON_WEEKLY[di].map(([name,url]) => '<a class="button ghost" style="display:inline-block;margin:4px;white-space:normal" target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(name)+' ↗</a>').join('');
-  return '<section class="card"><h3>🎧 Aulas Peloton · '+esc(weeklyPlan[di][0])+'</h3><p class="muted">Referências opcionais para corrida, bike, core e yoga. Core e yoga duram preferencialmente 10–15 minutos. Escolha a aula no catálogo e confirme a duração.</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+links+'</div>' + ([1,4,5,6].includes(di) ? '<p><strong>Corrida estruturada:</strong> '+esc(ANA_RUNNING_PROGRESS[[1,4,5,6].indexOf(di)])+'</p><p class="muted">Progressão: semanas 1–2 tiros controlados; semanas 3–4, se sem sintomas, aumentar 0,3–0,5 km/h nos tiros; semanas 5–6 consolidar. Não aumentar duração e velocidade juntas.</p>' : '') + '<p class="muted">Substitua o cardio equivalente, sem duplicar Bike Indoor ou funcional. Com dor, inchaço ou cansaço, escolha yoga suave ou descanso. Algumas aulas exigem assinatura.</p></section>';
+  return '<section class="card"><h3>🎧 Aulas Peloton · '+esc(weeklyPlan[di][0])+'</h3><p class="muted">Referências opcionais para corrida, bike, core e yoga. Core e yoga duram preferencialmente 10–15 minutos. Escolha a aula no catálogo e confirme a duração.</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+links+'</div>' + ([1,4,5,6].includes(di) ? '<p><strong>Cardio estruturado:</strong> '+esc(ANA_RUNNING_PROGRESS[[1,4,5,6].indexOf(di)])+'</p>'+ (di<5?'<p class="muted">Progressão: semanas 1–2 tiros controlados; semanas 3–4, se sem sintomas, aumentar 0,3–0,5 km/h nos tiros; semanas 5–6 consolidar. Não aumentar duração e velocidade juntas.</p>':'') : '') + '<p class="muted">Substitua o cardio equivalente, sem duplicar Bike Indoor ou funcional. Com dor, inchaço ou cansaço, escolha yoga suave ou descanso. Algumas aulas exigem assinatura.</p></section>';
 }
 function weekGoalHTML() {
   const g = weekGoals[weekIndex];
