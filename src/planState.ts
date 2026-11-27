@@ -15,13 +15,30 @@ export const goalLoad =(base:number)=>weekIndex===0?base:loadAt(base,goalPct());
 export const activePlan =():PlanDay[]=>{
  const base=planForWeek(weekIndex);
  const swaps=state.settings?.swaps?.[weekKey()];
- if(!swaps?.length)return base;
  const p=base.map(d=>[...d] as PlanDay);
- for(const [a,b] of swaps){
+ for(const [a,b] of (swaps||[])){
   const ta=[p[a][1],p[a][2],p[a][3]] as const;
   p[a][1]=p[b][1];p[a][2]=p[b][2];p[a][3]=p[b][3];
   p[b][1]=ta[0];p[b][2]=ta[1];p[b][3]=ta[2];
  }
+ // Recurring weekend cardio from 28 November; keep historical weeks unchanged.
+ if(weekKey()>='2026-11-23'){
+  const rest=Number.isInteger(state.weekRestDays[weekKey()])?state.weekRestDays[weekKey()]:defaultRest();
+  const target=rest===5?6:5;
+  const other=target===5?6:5;
+  const name='Esteira — caminhada inclinada';
+  const dose='30 min · inclinação 12% · velocidade 6 km/h; reduzir se esforço excessivo, dor ou inchaço';
+  const cardio=/corrida|hiit|caminhada ou bicicleta|bicicleta ou elíptico/i;
+  for(const i of [target,other]){
+   const rows=p[i][2].map(x=>[...x]);
+   const pos=rows.findIndex(x=>cardio.test(x[0]));
+   if(i===target){if(pos>=0)rows.splice(pos,1,[name,dose]);else rows.unshift([name,dose]);}
+   else if(pos>=0)rows.splice(pos,1,['Caminhada leve opcional','Ritmo confortável; sem repetir a caminhada inclinada semanal']);
+   p[i][2]=rows;
+   p[i][3]=i===target?'Caminhada inclinada semanal; não acumular corrida ou outro cardio intenso. '+p[i][3]:'Recuperação; caminhada inclinada programada no outro dia do fim de semana. '+p[i][3];
+  }
+ }
+
  return p;
 };
 export const editKey =(di:number,ei:number)=>stableKey(weekKey(),di,planForDay(di)[ei]);
