@@ -1,3 +1,4 @@
+import {clearSavedWorkoutDraft} from '../workoutMetrics';
 import { state, save } from '../state';
 import { esc } from '../utils';
 import { referenceLoads } from '../data/plano';
@@ -99,7 +100,7 @@ export function registerHoje(render: () => void) {
    const form=e.target;if(!(form instanceof HTMLFormElement)||form.dataset.hojeMetrics===undefined)return;
    e.preventDefault();const i=info(getSelectedDay(),Number(form.dataset.hojeMetrics));const d=new FormData(form);
    const sets=String(d.get('sets')||i.sets),reps=String(d.get('reps')||i.reps),load=String(d.get('load')??i.load);
-   state.exerciseEdits[i.key]={...i.base,name:i.name,sets,reps,load,loadUnit:i.unit,interval:i.interval,dose:sets+' × '+reps};save();render();
+   state.exerciseEdits[i.key]={...i.base,name:i.name,sets,reps,load,loadUnit:i.unit,interval:i.interval,dose:sets+' × '+reps};save();clearSavedWorkoutDraft(form);render();
   });
   document.addEventListener('click', e => {
     const t = e.target instanceof Element ? e.target.closest('button') : null;

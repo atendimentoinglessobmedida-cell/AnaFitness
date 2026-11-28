@@ -1,3 +1,4 @@
+import {clearSavedWorkoutDraft} from './workoutMetrics';
 import {notify,ask} from './feedback';
 import { refreshExercise, refreshProgress } from './exerciseRender';
 import { state, save, base } from './state';
@@ -88,12 +89,13 @@ document.addEventListener('submit', e => {
     const values=formValues(form);
     values.dose=values.sets+' × '+values.reps;
     state.exerciseEdits[form.dataset.progression!]=values;
-    save();refreshExercise(form);return;
+    save();clearSavedWorkoutDraft(form);refreshExercise(form);return;
   }
   if (form.matches('[data-exercise-edit]')) {
     e.preventDefault();
     state.exerciseEdits[form.dataset.exerciseEdit!] = formValues(form);
     save();
+    clearSavedWorkoutDraft(form);
     refreshExercise(form);
     return;
   }
@@ -125,7 +127,7 @@ document.addEventListener('submit', e => {
   else if(key==='notes')state.notes.push(d as unknown as HealthNote);
   save();
   render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 
 document.addEventListener('change', async e => {
