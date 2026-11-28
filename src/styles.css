@@ -332,3 +332,31 @@ footer {
     padding: 16px;
   }
 }
+
+button, .button, input:not([type=checkbox]), select, summary { min-height:48px; }
+:focus-visible { outline: 3px solid #8153b5; outline-offset: 3px; }
+.ana-menu section > button { margin-block: 4px; }
+dialog { max-width:min(34rem,calc(100vw - 2rem)); padding:1.25rem; border:0; border-radius:1rem; }
+dialog::backdrop { background:#21143199; }
+dialog form { display:flex; flex-wrap:wrap; gap:8px; }
+#app-notice { position:fixed; inset:auto 1rem calc(82px + env(safe-area-inset-bottom)); z-index:30; padding:12px; border-radius:12px; background:#39234d; color:white; }
+@media(prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+@media(prefers-color-scheme:dark) {
+ :root { color-scheme:dark; }
+ body, header, .ana-bottom, .ana-menu button, .card, dialog, .entry { background:#22192a!important; color:#f7eefb!important; }
+ .muted, header p { color:#ded0e8!important; }
+ a { color:#dfb9ff; }
+}
+[data-exercise-edit] button[type=submit], [data-hoje-metrics] button[type=submit] { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; }
+#pwa-update { display:block; max-width:calc(100% - 2rem); margin:8px auto; }
+
+.treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
+.treadmill-form input { max-width:100%; }
+.treadmill-form legend { font-weight:700; }
+
+.ana-focus { overflow:hidden; }
+.ana-focus-view {
+  position:fixed; inset:0; z-index:70; overflow:auto; overscroll-behavior:contain;
+  background:Canvas; color:CanvasText; padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+#product-local progress { display:block; width:100%; margin-bottom:8px; }

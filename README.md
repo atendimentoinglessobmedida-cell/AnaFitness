@@ -14,11 +14,10 @@ npm run build
 npm run preview
 ```
 
-A verificação TypeScript estrita ainda pode apontar erros legados; a correção completa está prevista na fase de modularização. O build Vite não substitui a verificação de tipos.
 
-## Vercel
+## Publicação
 
-Framework Vite, comando `npm run build`, saída `dist`. Não requer variáveis APPDEPLOY.
+O GitHub Actions publica `dist` no GitHub Pages após validar tipos, testes e build na branch `main`. Em Settings → Pages, selecione GitHub Actions como origem. Para trazer dados do endereço anterior, recupere pela nuvem já configurada ou transfira um backup pelo aplicativo e confira o histórico antes de remover o app antigo.
 
 ## Dados
 
@@ -26,6 +25,6 @@ Chave localStorage: `fitness46-ana-tassi-v1`. Exporte um backup JSON no Perfil a
 
 ## Nuvem opcional (sem login)
 1. Crie um projeto no Supabase e execute `docs/nuvem-supabase.sql` no SQL Editor.
-2. Na Vercel (Settings → Environment Variables), crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave anon/publishable) e publique de novo.
+2. No GitHub (Settings → Secrets and variables → Actions → Variables), crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave anon/publishable) e publique de novo.
 3. No app: Perfil → Nuvem → Ativar. Para outro aparelho, use o mesmo código em "Já tenho um código".
 Sem essas variáveis, a seção não aparece e o app funciona só localmente.

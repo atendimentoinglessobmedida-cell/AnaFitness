@@ -1,19 +1,34 @@
 import { state } from './state';
 import { weeks, weekGoals, loadAt, type PlanDay } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
+export const weekendCardioStart = weeks[1];
+export const availableWeeks = () => [...new Set([...weeks,...Object.keys(state.productV2?.plans??{})])].sort();
+export const plannedExercise = (day:number,index:number) => state.productV2?.plans[weekKey()]?.[day]?.[index];
+
+export function planHasEnded(now = new Date()) {
+ const end = new Date(availableWeeks().at(-1)+'T00:00:00');
+ end.setDate(end.getDate()+7);
+ return now >= end;
+}
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
-export let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
+export let weekIndex=Math.max(0,availableWeeks().findLastIndex(w=>w<=todayKey));
 export let selectedPlanDay=(todayLocal.getDay()+6)%7;
-export const weekKey =()=>weeks[weekIndex];
+export const weekKey =()=>availableWeeks()[weekIndex];
 export const datesForWeek =()=>Array.from({length:7},(_,i)=>{const d=new Date(weekKey()+'T12:00:00');d.setDate(d.getDate()+i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});});
 export const restSetting =():number|null=>{const v=state.settings?.defaultRest;return Number.isInteger(v)?(v as number):null;};
 export const defaultRest =()=>restSetting()??(weekIndex===0?4:weekIndex===1?0:6);
 export const goalPct =()=>weekGoals[weekIndex]?.[2]??1;
 export const isDeload =()=>goalPct()<1;
-export const goalLoad =(base:number)=>weekIndex===0?base:loadAt(base,goalPct());
+export const goalLoad =(base:number)=>weekIndex===0?base:Math.min(base,loadAt(base,goalPct()));
 // Plano da semana com as trocas de sessão (a posição do dia mantém o nome e as chaves salvas).
-export const activePlan =():PlanDay[]=>{
+export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
  const base=planForWeek(weekIndex);
+ const approved=state.productV2?.plans[weekKey()];
+ if(approved)return base.map(([name,focus,,note],di):PlanDay=>[name,focus,approved[di].map(row=>{
+  const paused=row.reason?.startsWith('Dor ou inchaço relatado.');
+  const dose=paused?row.reason!:row.sets&&row.reps?row.sets+'×'+row.reps:row.original[1]??'Ajustar';
+  return [row.name,dose,row.id];
+ }),note]);
  const swaps=state.settings?.swaps?.[weekKey()];
  const p=base.map(d=>[...d] as PlanDay);
  for(const [a,b] of (swaps||[])){
@@ -22,7 +37,7 @@ export const activePlan =():PlanDay[]=>{
   p[b][1]=ta[0];p[b][2]=ta[1];p[b][3]=ta[2];
  }
  // Recurring weekend cardio from 28 November; keep historical weeks unchanged.
- if(weekKey()>='2026-11-23'){
+ if(weekKey()>=cardioStart){
   const rest=Number.isInteger(state.weekRestDays[weekKey()])?state.weekRestDays[weekKey()]:defaultRest();
   const target=rest===5?6:5;
   const other=target===5?6:5;
@@ -65,6 +80,14 @@ export function previousExercise(name: string){
 
 export const planForDay = (di:number) => [...activePlan()[di][2], ...(state.extraExercises[extraKey(di)] || [])];
 
-export function shiftWeek(delta:number){weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+delta));selectedPlanDay=0;}
+export function shiftWeek(delta:number){weekIndex=Math.max(0,Math.min(availableWeeks().length-1,weekIndex+delta));selectedPlanDay=0;}
 export function selectDay(day:number){selectedPlanDay=day;}
 export const getSelectedDay=()=>selectedPlanDay;
+
+export function todayPlan(){
+ const now=new Date(),di=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-di);
+ const key=[mon.getFullYear(),String(mon.getMonth()+1).padStart(2,'0'),String(mon.getDate()).padStart(2,'0')].join('-');
+ const list=availableWeeks();
+ const idx=list.indexOf(key);if(idx<0)return null;
+ shiftWeek(idx-list.indexOf(weekKey()));selectDay(di);return di;
+}
