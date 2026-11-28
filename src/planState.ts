@@ -1,6 +1,12 @@
 import { state } from './state';
 import { weeks, weekGoals, loadAt, type PlanDay } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
+export const weekendCardioStart = weeks[1];
+export function planHasEnded(now = new Date()) {
+ const end = new Date(weeks[weeks.length-1]+'T00:00:00');
+ end.setDate(end.getDate()+7);
+ return now >= end;
+}
 const todayLocal=new Date(); const todayKey=[todayLocal.getFullYear(),String(todayLocal.getMonth()+1).padStart(2,'0'),String(todayLocal.getDate()).padStart(2,'0')].join('-');
 export let weekIndex=Math.max(0,weeks.findLastIndex(w=>w<=todayKey));
 export let selectedPlanDay=(todayLocal.getDay()+6)%7;
@@ -12,7 +18,7 @@ export const goalPct =()=>weekGoals[weekIndex]?.[2]??1;
 export const isDeload =()=>goalPct()<1;
 export const goalLoad =(base:number)=>weekIndex===0?base:loadAt(base,goalPct());
 // Plano da semana com as trocas de sessão (a posição do dia mantém o nome e as chaves salvas).
-export const activePlan =():PlanDay[]=>{
+export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
  const base=planForWeek(weekIndex);
  const swaps=state.settings?.swaps?.[weekKey()];
  const p=base.map(d=>[...d] as PlanDay);
@@ -22,7 +28,7 @@ export const activePlan =():PlanDay[]=>{
   p[b][1]=ta[0];p[b][2]=ta[1];p[b][3]=ta[2];
  }
  // Recurring weekend cardio from 28 November; keep historical weeks unchanged.
- if(weekKey()>='2026-11-23'){
+ if(weekKey()>=cardioStart){
   const rest=Number.isInteger(state.weekRestDays[weekKey()])?state.weekRestDays[weekKey()]:defaultRest();
   const target=rest===5?6:5;
   const other=target===5?6:5;
@@ -68,3 +74,10 @@ export const planForDay = (di:number) => [...activePlan()[di][2], ...(state.extr
 export function shiftWeek(delta:number){weekIndex=Math.max(0,Math.min(weeks.length-1,weekIndex+delta));selectedPlanDay=0;}
 export function selectDay(day:number){selectedPlanDay=day;}
 export const getSelectedDay=()=>selectedPlanDay;
+
+export function todayPlan(){
+ const now=new Date(),di=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-di);
+ const key=[mon.getFullYear(),String(mon.getMonth()+1).padStart(2,'0'),String(mon.getDate()).padStart(2,'0')].join('-');
+ const idx=weeks.indexOf(key);if(idx<0)return null;
+ shiftWeek(idx-weeks.indexOf(weekKey()));selectDay(di);return di;
+}

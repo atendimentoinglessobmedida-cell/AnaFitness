@@ -1,3 +1,4 @@
+import {notify} from '../feedback';
 import { state, save } from '../state';
 import { esc } from '../utils';
 import type { PlanDay } from '../data/plano';
@@ -24,7 +25,7 @@ export function registerMover(render: () => void) {
     state.settings ||= {};
     const all = (state.settings.swaps ||= {});
     const list = (all[wk] ||= []);
-    const blocked = () => alert('Já existem registros nesse dia. Para não perder cargas e marcações, a troca só vale para dias sem registros.');
+    const blocked = () => notify('Já existem registros nesse dia. Para não perder cargas e marcações, a troca só vale para dias sem registros.');
     if (t.dataset.swap !== undefined) {
       const [a, b] = t.dataset.swap.split(':').map(Number);
       if (!(a >= 0 && a <= 6 && b >= 0 && b <= 6) || a === b) return;

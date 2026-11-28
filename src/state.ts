@@ -1,3 +1,4 @@
+import {notify} from './feedback';
 import { backup, loadStoredState, saveStoredState, exportOriginalData } from './backup';
 import { migrateState, SCHEMA_VERSION } from './migrations';
 import type { AppState } from './types';
@@ -30,7 +31,7 @@ export function stopUnsafeOperation(error: unknown): never {
  if(root){
   root.innerHTML='<main class="wrap"><section class="card"><h2>Proteção dos seus dados</h2><p id="storage-error"></p><p>Os dados existentes não serão substituídos por um estado vazio.</p><button class="button" id="recover-original">Exportar dados originais</button><p><button class="button ghost" id="retry-storage">Tentar novamente</button></p></section></main>';
   root.querySelector('#storage-error')!.textContent=message;
-  root.querySelector('#recover-original')!.addEventListener('click',()=>{try{exportOriginalData();}catch(e){alert(String(e));}});
+  root.querySelector('#recover-original')!.addEventListener('click',()=>{try{exportOriginalData();}catch(e){notify(String(e));}});
   root.querySelector('#retry-storage')!.addEventListener('click',()=>location.reload());
  }
  throw new Error(message);

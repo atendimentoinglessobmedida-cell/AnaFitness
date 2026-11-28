@@ -1,3 +1,4 @@
+import {notify} from '../feedback';
 import { state, save } from '../state';
 import { esc, date } from '../utils';
 function renderSaudeOriginal(v: HTMLElement) {
@@ -32,5 +33,5 @@ export function renderSaude(v:HTMLElement){
  const input=(k:string)=>form.elements.namedItem(k) as HTMLInputElement;
  v.querySelectorAll<HTMLButtonElement>('[data-body-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.bodyEdit),m=rows[i];input('index').value=String(i);input('date').value=m.date;fields.forEach(([k])=>input(k).value=m[k]||'');v.querySelector('#body-title')!.textContent='Editar medidas';form.scrollIntoView({block:'center'});});
  v.querySelector<HTMLButtonElement>('#body-cancel')!.onclick=()=>{form.reset();input('index').value='';v.querySelector('#body-title')!.textContent='Registrar medidas';};
- form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const idx=input('index').value;const d=input('date').value;const i=idx!==''?Number(idx):rows.findIndex(m=>m.date===d);if(rows.some((m,j)=>m.date===d&&j!==i)){alert('Já existe um registro nesta data. Edite o registro existente.');return;}const m:BodyRow={...(i>=0?rows[i]:{}),date:d,weight:input('weight').value};fields.forEach(([k])=>{m[k]=input(k).value;});if(i>=0)rows[i]=m;else rows.push(m);save();renderSaude(v);});
+ form.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation();const idx=input('index').value;const d=input('date').value;const i=idx!==''?Number(idx):rows.findIndex(m=>m.date===d);if(rows.some((m,j)=>m.date===d&&j!==i)){notify('Já existe um registro nesta data. Edite o registro existente.');return;}const m:BodyRow={...(i>=0?rows[i]:{}),date:d,weight:input('weight').value};fields.forEach(([k])=>{m[k]=input(k).value;});if(i>=0)rows[i]=m;else rows.push(m);save();renderSaude(v);});
 }

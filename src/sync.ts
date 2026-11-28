@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import {ask} from "./feedback";
+import {syncAction} from "./syncDecision";
 import { state, saveListeners } from './state';
 import { backup, saveStoredState } from './backup';
 import { migrateState } from './migrations';
@@ -45,8 +47,9 @@ const fetchRemote = async (code: string): Promise<Row | null> => (await rpc<Row[
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 async function push(code: string, expected: string | null) {
-  const updated = await rpc<string>('put_state', { p_code: code, p_data: state, p_expected: expected });
-  writeMeta({ remote: updated, dirty: false, lastOk: new Date().toISOString() });
+  const snapshot = JSON.stringify(state);
+  const updated = await rpc<string>('put_state', { p_code: code, p_data: JSON.parse(snapshot), p_expected: expected });
+  writeMeta({ remote: updated, dirty: JSON.stringify(state) !== snapshot, lastOk: new Date().toISOString() });
 }
 function pull(row: Row): never {
   backup('import');
@@ -58,14 +61,14 @@ function pull(row: Row): never {
 
 // Compara nuvem e aparelho e decide, sem nunca sobrescrever em silêncio.
 async function reconcile(code: string) {
-  const meta = readMeta();
   const row = await fetchRemote(code);
-  if (!row) { await push(code, null); return; }
-  if (row.updated_at === meta.remote) { if (meta.dirty) await push(code, row.updated_at); return; }
-  if (!meta.dirty) { pull(row); }
-  const useCloud = confirm('Os dados na nuvem (' + when(row.updated_at) + ') são diferentes e este aparelho também tem alterações.\n\nOK = usar os dados da NUVEM (este aparelho guarda uma cópia de segurança)\nCancelar = manter ESTE aparelho e substituir a nuvem');
-  if (useCloud) pull(row);
-  await push(code, row.updated_at);
+  const meta = readMeta();
+  const action = syncAction(meta.remote, meta.dirty, row?.updated_at ?? null);
+  if (action === 'create' || action === 'push') { await push(code, row?.updated_at ?? null); return; }
+  if (action === 'keep' || !row) return;
+  if (action === 'pull') pull(row);
+  if (await ask('Há alterações diferentes neste aparelho e na nuvem. Restaurar a cópia da nuvem neste aparelho? Será guardado um backup local.', 'Restaurar da nuvem')) pull(row);
+  throw new Error('Conflito mantido. Nenhuma cópia foi alterada');
 }
 
 async function run(label: string, job: () => Promise<void>) {
@@ -96,13 +99,13 @@ export function registerSync(render: () => void) {
     clearTimeout(timer);
     timer = setTimeout(() => { const c = getCode(), m = readMeta(); if (c && !busy) void run('Enviando', () => push(c, m.remote)).then(() => undefined); }, 5000);
   });
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const t = e.target instanceof Element ? e.target.closest('button') : null;
     const a = t?.dataset.sync;
     if (!t || a === undefined) return;
     if (a === 'now') { syncNow(); return; }
     if (a === 'show') { showCode = !showCode; render(); return; }
-    if (a === 'off') { if (confirm('Desativar a nuvem neste aparelho? Os dados daqui continuam salvos; a cópia online permanece.')) { localStorage.removeItem(CODE_KEY); localStorage.removeItem(META_KEY); showCode = false; status = ''; render(); } return; }
+    if (a === 'off') { if (await ask('Desativar a nuvem neste aparelho? Os dados daqui continuam salvos; a cópia online permanece.')) { localStorage.removeItem(CODE_KEY); localStorage.removeItem(META_KEY); showCode = false; status = ''; render(); } return; }
     if (a === 'on') {
       const code = newCode();
       void run('Ativando', async () => {
@@ -117,7 +120,7 @@ export function registerSync(render: () => void) {
       void run('Buscando', async () => {
         const row = await fetchRemote(code);
         if (!row) throw new Error('código não encontrado');
-        if (!confirm('Substituir os dados deste aparelho pelos da nuvem (' + when(row.updated_at) + ')? Uma cópia de segurança fica guardada neste aparelho.')) return;
+        if (!await ask('Substituir os dados deste aparelho pelos da nuvem (' + when(row.updated_at) + ')? Uma cópia de segurança fica guardada neste aparelho.')) return;
         localStorage.setItem(CODE_KEY, code);
         pull(row);
       });

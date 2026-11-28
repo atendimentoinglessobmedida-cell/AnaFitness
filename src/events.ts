@@ -1,3 +1,4 @@
+import {notify,ask} from './feedback';
 import { refreshExercise, refreshProgress } from './exerciseRender';
 import { state, save, base } from './state';
 import { backup, saveStoredState, exportBackup, confirmBackupExport } from './backup';
@@ -16,7 +17,7 @@ export interface EventContext {
 }
 export function registerEvents({render,weekKey,defaultRest,shiftWeek,selectDay,getSelectedDay,extraKey,anaNavHistory}: EventContext) {
 document.addEventListener('change', e => { if (e.target instanceof HTMLInputElement && e.target.dataset.planCheck !== undefined) { state.weekChecks[e.target.dataset.planCheck] = e.target.checked; save(); e.target.closest('.plan-exercise')?.classList.toggle('is-done',e.target.checked); refreshProgress(); } });
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target instanceof Element ? e.target.closest('button') : null;
   if (!t) return;
   if(t.dataset.loadStep!==undefined){
@@ -50,20 +51,30 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.delete) {
     const [k, i] = t.dataset.delete.split(':');
-    if (confirm('Excluir este registro?')) {
-      if(k==='workouts'||k==='meals'||k==='measurements'||k==='notes')state[k].splice(Number(i), 1);
+    if (k !== 'workouts' && k !== 'meals' && k !== 'measurements' && k !== 'notes') return;
+    const list = state[k] as (Activity|Meal|Measurement|HealthNote)[];
+    const index = Number(i);
+    const item = list[index];
+    if (!item || !(await ask('Excluir este registro?', 'Excluir registro'))) return;
+    const currentIndex = list.indexOf(item);
+    if (currentIndex < 0) return;
+    list.splice(currentIndex, 1);
+    save();
+    render();
+    notify('Registro excluído.', () => {
+      if (!list.includes(item)) list.splice(Math.min(currentIndex, list.length), 0, item);
       save();
       render();
-    }
+    });
   }
   if (t.id === 'export') {
     try {
       exportBackup(state);
-      if(confirm('O arquivo de backup foi salvo corretamente?')){
+      if(await ask('O arquivo de backup foi salvo corretamente?')){
         confirmBackupExport();
         render();
       }
-    } catch(error) { alert(String(error)); }
+    } catch(error) { notify(String(error)); }
   }
 });
 document.addEventListener('submit', e => {
@@ -132,13 +143,13 @@ document.addEventListener('change', async e => {
         !maps.every(k => data[k] === undefined || obj(data[k])) ||
         !['healthMetrics','lipedemaLogs'].every(k => data[k] === undefined || Array.isArray(data[k])))
       throw new Error('Formato de backup AnaFitness inválido.');
-    if (!confirm('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
+    if (!await ask('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
     const restored = {...structuredClone(base), ...data, tab:'inicio', exerciseEdits:data.exerciseEdits || {}, extraExercises:data.extraExercises || {}, weekRestDays:data.weekRestDays || {}};
     backup('import');
     saveStoredState(migrateState(restored));
     location.reload();
   } catch (err) {
-    alert('Não foi possível importar: ' + (err instanceof Error ? err.message : 'arquivo inválido'));
+    notify('Não foi possível importar: ' + (err instanceof Error ? err.message : 'arquivo inválido'));
   } finally { input.value = ''; }
 });
 
