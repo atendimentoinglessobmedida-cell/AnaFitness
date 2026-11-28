@@ -1,3 +1,4 @@
+import {exerciseRest} from '../exerciseRest';
 import {clearSavedWorkoutDraft} from '../workoutMetrics';
 import { state, save } from '../state';
 import { esc } from '../utils';
@@ -17,6 +18,7 @@ const readSession = (): Session => {
 const writeSession = (s: Session) => { try { sessionStorage.setItem(SK, JSON.stringify(s)); } catch { /* opcional */ } };
 
 let restEnd = 0;
+let restExercise = '';
 
 interface Info { why: string; ei: number; key: string; name: string; dose: string; sets: number; reps: string; load: string; unit: string; interval: string; strength: boolean; done: boolean; base: ExerciseEdit; }
 function info(di: number, ei: number): Info {
@@ -37,15 +39,14 @@ function info(di: number, ei: number): Info {
   const strength = !!sm || !!edit.sets;
   const sets = Math.max(1, Number(edit.sets || sm?.[1] || 1));
   const reps = String(edit.reps || sm?.[2] || '');
-  const defaultInterval = /leg press|hip thrust|agachamento/i.test(name) ? '90–120 s' : /abdominal|prancha/i.test(name) ? '45–60 s' : '60–90 s';
-  const interval = edit.interval || defaultInterval;
+  const interval = exerciseRest(name,edit.interval);
   const { previousCompleted: _ignored, ...base } = edit;
   void _ignored;
   return { why: sug?.why || '', ei, key, name, dose, sets, reps, load, unit, interval, strength, done: !!state.weekChecks[key], base };
 }
 const restSeconds = (interval: string) => { const n = (interval.match(/\d+/g) || []).map(Number); return n.length ? Math.max(...n) : 60; };
 const fmt = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-const timerText = () => { const r = Math.ceil((restEnd - Date.now()) / 1000); return restEnd && r > 0 ? '⏱ Descanso ' + fmt(r) : ''; };
+const timerText = () => { const r = Math.ceil((restEnd - Date.now()) / 1000); return restEnd && r > 0 ? 'Descanso após ' + restExercise + ' · ' + fmt(r) : ''; };
 
 export function renderHoje(v: HTMLElement) {
   const di = getSelectedDay();
@@ -82,8 +83,8 @@ export function renderHoje(v: HTMLElement) {
   const action = cur.strength
     ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">✓ Concluí a série ' + next + ' de ' + cur.sets + '</button>'
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
-  const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
-  v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + ctl + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" style="font-size:20px;font-weight:600;min-height:28px">' + timerText() + '</p><button class="button ghost" data-hoje-skiprest="1">Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + (cur.strength ? ' · descanso sugerido: ' + esc(cur.interval) : '') + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+  const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (i.strength ? ' · descanso entre séries: ' + esc(i.interval) : '') + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
+  v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
 }
 
 export function registerHoje(render: () => void) {
@@ -91,9 +92,10 @@ export function registerHoje(render: () => void) {
     const el = document.getElementById('hoje-timer');
     if (!el || !restEnd) return;
     const r = Math.ceil((restEnd - Date.now()) / 1000);
-    if (r > 0) { el.textContent = '⏱ Descanso ' + fmt(r); return; }
+    if (r > 0) { el.textContent = 'Descanso após ' + restExercise + ' · ' + fmt(r); return; }
     restEnd = 0;
-    el.textContent = '✓ Descanso concluído, próxima série!';
+    el.textContent = '✓ Descanso concluído.';
+    document.querySelector<HTMLButtonElement>('[data-hoje-skiprest]')?.setAttribute('hidden','');
     try { navigator.vibrate?.([200, 100, 200]); } catch { /* sem vibração */ }
   }, 1000);
   document.addEventListener('submit',e=>{
@@ -114,6 +116,7 @@ export function registerHoje(render: () => void) {
       sess.sets[i.key] = n; writeSession(sess);
       let lastOfAll = false;
       if (n >= i.sets) { state.exerciseEdits[i.key]={...i.base,name:i.name,sets:String(i.sets),reps:i.reps,load:i.load,loadUnit:i.unit,interval:i.interval,dose:i.dose}; state.weekChecks[i.key] = true; sess.fb = i.key; writeSession(sess); save(); lastOfAll = planForDay(di).every((_, ei) => state.weekChecks[editKey(di, ei)] || sess.skip[editKey(di, ei)]); }
+      restExercise = i.name;
       restEnd = lastOfAll ? 0 : Date.now() + restSeconds(i.interval) * 1000;
       render(); return;
     }
@@ -126,7 +129,7 @@ export function registerHoje(render: () => void) {
       writeSession({ ...sess, fb: null }); render(); return;
     }
     if (d.hojeUnskip !== undefined) { writeSession({ ...readSession(), skip: {} }); render(); return; }
-    if (d.hojeSkiprest !== undefined) { restEnd = 0; const el = document.getElementById('hoje-timer'); if (el) el.textContent = ''; return; }
+    if (d.hojeSkiprest !== undefined) { restEnd = 0; const el = document.getElementById('hoje-timer'); if (el) el.textContent = ''; t.hidden = true; return; }
     if (d.hojeLoad !== undefined) {
       const [ei, delta] = d.hojeLoad.split(':'); const i = at(ei);
       const cur = Number(i.load); const next = Math.max(0, Math.round(((Number.isFinite(cur) ? cur : 0) + Number(delta)) * 100) / 100);

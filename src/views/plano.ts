@@ -1,3 +1,4 @@
+import {exerciseRest} from '../exerciseRest';
 import { state } from '../state';
 import { esc } from '../utils';
 import { weeklyPlan, weeks, phases, referenceLoads, weekGoals } from '../data/plano';
@@ -53,8 +54,7 @@ export function renderPlano(v: HTMLElement) {
         const ownEdit=state.exerciseEdits[editKey(di,ei)];
         const prior=previousExercise(name);
         const edit=ownEdit||prior||{};
-        const defaultInterval=/leg press|hip thrust|agachamento/i.test(name)?'90–120 s':/abdominal|prancha/i.test(name)?'45–60 s':'60–90 s';
-        const interval=edit.interval||defaultInterval;
+        const interval=exerciseRest(edit.name || name, edit.interval);
         const strength=/^\d+\s*[×x]/.test(dose)||!!edit.sets;
         const reference = ei < plan[di][2].length ? referenceLoads[name as keyof typeof referenceLoads] : undefined;
         const hasSavedLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
@@ -65,9 +65,9 @@ export function renderPlano(v: HTMLElement) {
         dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
         const progression=weekKey()>='2026-11-30'&&weekKey()<='2027-02-22'&&!isDeload()&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
         const nextReps=Number(prior?.reps)<15?String(Number(prior?.reps)+1):'12';
-        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong>${strength?'':`<small>${esc(dose)}</small>`}<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\d+)\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\s*[×x]\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${sug ? ' (sugerida)' : (!hasSavedLoad && load !== '' ? (weekIndex>0&&goalPct()!==1 ? ' (meta da semana)' : ' (referência)') : '')}</span>${strength?`<span class="tag">Descanso: ${esc(interval)}</span>`:''}${weekIndex>0&&reference&&goalPct()!==1?`<span class="tag">Meta: ${goalLoad(reference[0])} kg</span>`:''}</span></span></label>
+        return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong>${strength?'':`<small>${esc(dose)}</small>`}<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\d+)\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\s*[×x]\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${sug ? ' (sugerida)' : (!hasSavedLoad && load !== '' ? (weekIndex>0&&goalPct()!==1 ? ' (meta da semana)' : ' (referência)') : '')}</span>${strength?`<span class="tag">Descanso entre séries: ${esc(interval)}</span>`:''}${weekIndex>0&&reference&&goalPct()!==1?`<span class="tag">Meta: ${goalLoad(reference[0])} kg</span>`:''}</span></span></label>
          ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: avaliar o menor incremento disponível na mesma máquina e retornar a 12 repetições.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" inputmode="numeric" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" inputmode="numeric" value="${nextReps}" required></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
-        <details class="exercise-editor"><summary>✎ Editar carga / séries</summary>
+        <details class="exercise-editor"><summary>✎ Editar carga, séries e descanso</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
             <div class="edit-fields">
@@ -91,5 +91,5 @@ export function renderPlano(v: HTMLElement) {
         </form>
         <p><button class="button ghost" data-tab="treinos">Registrar atividade e consultar histórico</button></p>
       </details>
-      <details class="plan-tips"><summary>Treine sem dor e respeite a recuperação · ver mais</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva. Descanse 60–90 segundos entre séries principais.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
+      <details class="plan-tips"><summary>Treine sem dor e respeite a recuperação · ver mais</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
   }
