@@ -1,5 +1,5 @@
 import { state } from './state';
-import { weeks, weekGoals, loadAt, type PlanDay } from './data/plano';
+import { weeks, weekGoals, loadAt, strengthOptions, strengthOptionsStart, type PlanDay } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
 export const weekendCardioStart = weeks[1];
 export const availableWeeks = () => [...new Set([...weeks,...Object.keys(state.productV2?.plans??{})])].sort();
@@ -51,6 +51,15 @@ export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
    else if(pos>=0)rows.splice(pos,1,['Caminhada leve opcional','Ritmo confortável; sem repetir a caminhada inclinada semanal']);
    p[i][2]=rows;
    p[i][3]=i===target?'Caminhada inclinada semanal; não acumular corrida ou outro cardio intenso. '+p[i][3]:'Recuperação; caminhada inclinada programada no outro dia do fim de semana. '+p[i][3];
+  }
+ }
+
+ if (weekKey() >= strengthOptionsStart) {
+  for (const day of p) {
+   const choices = strengthOptions[day[1]];
+   if (!choices) continue;
+   day[2] = [...day[2], ...choices];
+   day[3] += ' Variações de força: escolha uma opção para substituir um movimento semelhante na sessão. Comece com carga leve e termine com 2–3 repetições em reserva.';
   }
  }
 

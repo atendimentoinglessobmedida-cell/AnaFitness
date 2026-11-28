@@ -305,6 +305,27 @@ for(const [day,name,dose] of adrianOptions){
 for(const day of [1,3])weeklyPlan[day][3]+=' Exercícios do carrossel Adrian Lubenow são alternativas de substituição: escolha no máximo um movimento equivalente com o personal, sem somar todos à sessão. Respeite dor, inchaço e recuperação.';
 // Retirar elevação lateral isolada dos dois dias de superiores; manter a versão combinada.
 for(const d of [0,2]) weeklyPlan[d][2] = weeklyPlan[d][2].filter(x=>x[0] !== 'Elevação lateral leve');
+// Variações para o próximo bloco, com IDs próprios para o histórico.
+export const strengthOptionsStart = '2026-11-30';
+export const strengthOptions: Record<string, string[][]> = {
+ 'Pernas A': [
+  ['Agachamento búlgaro com apoio','2 × 8 por perna · comece sem peso · alternativa ao leg press','forca-bulgaro'],
+  ['Step-up em caixa baixa','2 × 8 por perna · use apoio firme · alternativa ao agachamento','forca-step-up'],
+ ],
+ 'Pernas B + esteira': [
+  ['Agachamento goblet com peso','2 × 8–10 · halter junto ao peito · alternativa ao leg press','forca-goblet'],
+  ['Swing com kettlebell','2 × 8–10 · opcional se já domina a técnica · use o quadril e mantenha a carga leve','forca-swing'],
+  ['Levantamento terra romeno com halteres','2 × 8–10 · opção ao swing · leve o quadril para trás e controle a descida','forca-terra-romeno'],
+ ],
+ 'Superiores + bike': [
+  ['Remada unilateral com halter e apoio','2 × 10 por lado · apoie uma mão no banco · alternativa à remada articulada','forca-remada-unilateral'],
+  ['Rosca martelo com halteres','2 × 10–12 · cotovelos junto ao tronco · alternativa à rosca bíceps','forca-rosca-martelo'],
+ ],
+ 'Superiores + funcional adaptado': [
+  ['Tríceps coice com halter e apoio','2 × 10 por braço · mantenha o cotovelo estável · alternativa ao tríceps na corda','forca-triceps-coice'],
+ ],
+};
+
 const weeks=['2026-11-16','2026-11-23','2026-11-30','2026-12-07','2026-12-14','2026-12-21','2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25','2027-02-01','2027-02-08','2027-02-15','2027-02-22'];
 const phases=['Histórico','Retomada','Adaptação','Progressão gradual','Fortalecimento','Manutenção','Recuperação ativa','Retomada de janeiro','Progressão','Consolidação','Fortalecimento','Recuperação (deload)','Retomada de fevereiro','Progressão','Avaliação'];
 // Metas por semana: [séries nos principais, repetições, fator sobre a carga-base, orientação]
