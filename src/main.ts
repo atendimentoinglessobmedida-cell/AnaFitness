@@ -1,3 +1,4 @@
+import {renderProduct} from './productView';
 import './pwa';
 import {renderLibrary,normLibrary} from './library';
 import {renderHub,renderLoads} from './hub';
@@ -48,15 +49,16 @@ const tabs = [
   ['saude', 'Saúde'],
   ['perfil', 'Perfil'],
   ['consciencia','Consciência em Movimento'],
+  ['produto','Plano semanal e evolução'],
 ];
 function render() {
   el.innerHTML = `<style>
   body{background:#faf8fc} header{background:white;color:#39234d;padding:12px 16px;border-bottom:1px solid #eee5f2} header .avatar{width:46px;height:46px;border-radius:12px} header h1{font-size:23px;margin:0} header p{font-size:12px;color:#786c81} main.wrap{padding:12px 14px 100px;max-width:760px} .ana-bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:white;border-top:1px solid #e9e0ef;box-shadow:0 -4px 18px #39235e0a} .ana-bottom button{border:0;border-radius:12px;padding:8px 4px;font-size:12px;display:grid;gap:3px;justify-items:center} .ana-bottom button span{font-size:20px} .ana-menu{display:grid;gap:8px} .ana-menu button{text-align:left;justify-content:space-between;background:white;color:#39234d;border:1px solid #eee5f2;width:100%} .plan-hero{padding:14px!important;background:#f0e8f7!important;color:#39234d!important;border:1px solid #e5d8eb;box-shadow:none!important} .plan-hero h2{font-size:21px;margin:4px 0 8px} .plan-hero p{font-size:12px} .plan-hero .plan-eyebrow{display:none} .plan-progress{background:#fff!important;color:#39234d!important} .plan-day-nav{margin:12px 0!important} .plan-day-nav button{padding:8px 2px!important;min-width:0} .plan-exercise{padding:12px!important;box-shadow:none!important} .plan-heading{padding:12px!important} .exercise-editor{margin-top:3px} .exercise-editor summary{padding:6px 0} .plan-rest{margin:8px 0!important} footer{padding-bottom:90px!important} .ana-back{margin:0 0 10px} .ana-week-help{font-size:13px;margin:8px 0} .ana-week-help summary{cursor:pointer;color:#75459a} 
-  </style><header><div class="wrap brand"><img class="avatar" src="/resources/fitness46-icon.png" alt="AnaFitness"><div><h1>AnaFitness</h1><p>Projeto Fitness 46</p></div><button class="button ghost" style="margin-left:auto" data-tab="perfil" aria-label="Meu perfil">Perfil</button></div></header><main class="wrap">${['hoje','plano','cargas','saude','mais'].includes(state.tab)?'':'<button class="button ghost ana-back" id="ana-back">← Voltar</button>'}<div id="view"></div></main><nav class="ana-bottom" aria-label="Navegação principal">${[['hoje','Hoje','✓'],['plano','Semana','▤'],['cargas','Cargas','↗'],['saude','Saúde','♡'],['mais','Mais','☰']].map(([id,label,icon])=>`<button data-tab="${id}" class="${(state.tab===id||(id==='mais'&&!['hoje','plano','cargas','saude'].includes(state.tab)))?'active':''}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav>`;
+  </style><header><div class="wrap brand"><img class="avatar" src="/resources/fitness46-icon.png" alt="AnaFitness"><div><h1>AnaFitness</h1><p>Projeto Fitness 46</p></div><button class="button ghost" style="margin-left:auto" data-tab="perfil" aria-label="Meu perfil">Perfil</button></div></header><main class="wrap">${['hoje','plano','evolucao','saude','mais'].includes(state.tab)?'':'<button class="button ghost ana-back" id="ana-back">← Voltar</button>'}<div id="view"></div></main><nav class="ana-bottom" aria-label="Navegação principal">${[['hoje','Hoje','✓'],['plano','Semana','▤'],['evolucao','Evolução','↗'],['saude','Saúde','♡'],['mais','Mais','☰']].map(([id,label,icon])=>`<button data-tab="${id}" class="${(state.tab===id||(id==='mais'&&!['hoje','plano','evolucao','saude'].includes(state.tab)))?'active':''}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav>`;
   const v = document.getElementById('view')!;
   if (state.tab === 'mais') {
     const groups = [
-      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','evolucao']],
+      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','produto']],
       ['Vídeos e áudio', ['videoaulas','complementares','videoaulas-antigas','videos','spotify']],
       ['Bem-estar e conta', ['lipedema','alimentacao','perfil','consciencia']],
     ] as const;
@@ -77,6 +79,7 @@ function render() {
   if (state.tab === 'videoaulas') renderHub(v,false,render);
   if (state.tab === 'complementares') renderHub(v,true,render);
   if (state.tab === 'videoaulas-antigas') renderVideoaulas(v);
+  if (state.tab === 'produto') renderProduct(v,()=>{state.tab='plano';render();});
   if (state.tab === 'cargas') renderLoads(v);
   if (state.tab === 'conquistas') v.innerHTML = rewards46();
   if (state.tab === 'lipedema') renderLipedema(v!);
@@ -84,7 +87,7 @@ function render() {
 
   if (state.tab === 'treinos') renderAtividade(v!);
 
-  if (state.tab === 'plano') { renderPlano(v!); v.insertAdjacentHTML('afterbegin','<button class="button ghost" data-tab="biblioteca" style="width:100%;margin-bottom:8px">＋ Buscar exercício na biblioteca</button>'); }
+  if (state.tab === 'plano') { renderPlano(v!); v.insertAdjacentHTML('afterbegin','<button class="button ghost" data-tab="biblioteca" style="width:100%;margin-bottom:8px">＋ Buscar exercício na biblioteca</button><button class="button" data-tab="produto">Planejar semana</button>'); }
   if (state.tab === 'biblioteca') renderLibrary(v);
   if (state.tab === 'novembro') renderNovembro(v!);
   if (state.tab === 'ciclo') renderCiclo(v!);
@@ -97,7 +100,10 @@ function render() {
   if (state.tab === 'spotify') v.innerHTML = spotify46HTML();
   if (state.tab === 'alimentacao') renderAlimentacao(v!);
 
-  if (state.tab === 'evolucao') renderEvolucao(v!);
+  if (state.tab === 'evolucao') {
+    renderEvolucao(v);
+    v.insertAdjacentHTML('afterbegin','<p><button class="button" data-tab="produto">Cargas por exercício e metas</button> <button class="button ghost" data-tab="cargas">Histórico de cargas</button></p>');
+  }
 
   if (state.tab === 'saude') renderSaude(v!);
 

@@ -1,10 +1,12 @@
+import {addCustomExercise,productLibrary} from './productView';
+import {commitProduct,productData} from './productStorage';
 import {state,save} from './state';
 import {esc} from './utils';
 import {newExtraId} from './migrations';
 import {planForDay,extraKey,editKey,activePlan,todayPlan} from './planState';
 import {notify} from './feedback';
 
-const LIBRARY = [
+export const LIBRARY = [
   ['Supino máquina','Peito','Máquina','Ajuste o banco; mantenha ombros estáveis e empurre sem travar os cotovelos.'],
   ['Crucifixo halteres','Peito','Halteres','Abra os braços de modo controlado e mantenha leve flexão dos cotovelos.'],
   ['Puxada alta','Costas','Máquina','Puxe em direção ao peito sem balançar o tronco.'],
@@ -70,25 +72,45 @@ const LIBRARY = [
 ];
 export const normLibrary=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 export function renderLibrary(v:HTMLElement){
- const catalog=LIBRARY.map(x=>[...x]);
+ const catalog=[...LIBRARY.map(x=>[...x]),...productLibrary().map(x=>[x.name,x.muscle,x.equipment,'Exercício próprio',x.video??''])];
  for(const day of activePlan())for(const [name,dose] of day[2])if(!catalog.some(x=>normLibrary(x[0])===normLibrary(name)))catalog.push([name,'Meu plano','Outros',dose]);
  const groups=['Todos',...new Set(catalog.map(x=>x[1]))], equipment=['Todos',...new Set(catalog.map(x=>x[2]))];
  const opts=(a:string[])=>a.map(x=>'<option>'+esc(x)+'</option>').join('');
- v.innerHTML='<section class="card"><h2>Biblioteca de exercícios</h2><label>Buscar<input id="ana-lib-query" type="search" placeholder="Ex.: face pull, glúteos, polia"></label><details><summary>Filtros</summary><label>Grupo muscular<select id="ana-lib-group">'+opts(groups)+'</select></label><label>Equipamento<select id="ana-lib-equipment">'+opts(equipment)+'</select></label></details></section><div id="ana-lib-results" aria-live="polite"></div>';
+ v.innerHTML='<section class="card"><h2>Biblioteca de exercícios</h2><label>Buscar<input id="ana-lib-query" type="search" placeholder="Ex.: face pull, glúteos, polia"></label><details><summary>Filtros</summary><label>Grupo muscular<select id="ana-lib-group">'+opts(groups)+'</select></label><label>Equipamento<select id="ana-lib-equipment">'+opts(equipment)+'</select></label></details><label>Lista<select id="ana-lib-list"><option value="todos">Todos</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option></select></label><details><summary>Criar exercício próprio</summary><form id="ana-custom"><label>Nome<input name="name" required></label><label>Grupo<input name="muscle" required></label><label>Equipamento<input name="equipment" required></label><label>Link do vídeo<input name="video" type="url"></label><button class="button">Criar exercício</button></form></details></section><div id="ana-lib-results"  aria-live="polite"></div>';
  const q=v.querySelector<HTMLInputElement>('#ana-lib-query')!,g=v.querySelector<HTMLSelectElement>('#ana-lib-group')!,e=v.querySelector<HTMLSelectElement>('#ana-lib-equipment')!,out=v.querySelector<HTMLElement>('#ana-lib-results')!;
+ const list=v.querySelector<HTMLSelectElement>('#ana-lib-list')!;
  const refresh=()=>{
- const rows=catalog.map((x,i)=>({x,i})).filter(({x})=>(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)||normLibrary(x.join(' ')).replace(/ /g,'').includes(t)));
- out.innerHTML='<small>'+rows.length+' exercícios</small>'+rows.map(({x,i})=>'<article class="card" style="padding:10px;margin:6px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>'+esc(x[0])+'</strong><br><small>'+esc(x[1])+' · '+esc(x[2])+'</small><details><summary>Técnica</summary><p>'+esc(x[3])+'</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta')+'">Ver vídeo ↗</a></details></div><button class="button" style="min-width:48px;min-height:48px" aria-label="Adicionar '+esc(x[0])+' ao treino de hoje" data-ana-lib-add="'+i+'">＋</button></article>').join('')+(rows.length?'':'<p>Nenhum exercício encontrado.</p>');
+ const rows=catalog.map((x,i)=>({x,i})).filter(({x})=>(list.value==='todos'||(list.value==='favorites'?productData().favorites:productData().recent).includes(normLibrary(x[0])))&&(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)||normLibrary(x.join(' ')).replace(/ /g,'').includes(t)));
+ out.innerHTML='<small>'+rows.length+' exercícios</small>'+rows.map(({x,i})=>'<article class="card" style="padding:10px;margin:6px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>'+esc(x[0])+'</strong><br><small>'+esc(x[1])+' · '+esc(x[2])+'</small><details><summary>Técnica</summary><p>'+esc(x[3])+'</p><a target="_blank" rel="noopener noreferrer" href="'+esc(x[4]||('https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta')))+'">Ver vídeo ↗</a></details></div><button class="button" style="min-width:48px;min-height:48px" aria-label="Adicionar '+esc(x[0])+' ao treino de hoje" data-ana-lib-add="'+i+'">＋</button><button class="button ghost" aria-label="Favorito: '+esc(x[0])+'" aria-pressed="'+productData().favorites.includes(normLibrary(x[0]))+'" data-ana-lib-favorite="'+i+'">♡</button></article>').join('')+(rows.length?'':'<p>Nenhum exercício encontrado.</p>');
  };
+ list.addEventListener('change',refresh);
+ v.querySelector<HTMLFormElement>('#ana-custom')?.addEventListener('submit',event=>{
+  event.preventDefault();
+  const fields=new FormData(event.currentTarget as HTMLFormElement);
+  const [name,muscle,equipment,video]=['name','muscle','equipment','video'].map(key=>String(fields.get(key)??'').trim());
+  if(!name||!muscle||!equipment){notify('Preencha nome, grupo e equipamento.');return;}
+  const message=addCustomExercise(name,muscle,equipment,video);
+  notify(message);
+  if(message==='Exercício criado.')renderLibrary(v);
+ });
  q.addEventListener('input',refresh);g.addEventListener('change',refresh);e.addEventListener('change',refresh);
  out.addEventListener('click',event=>{
- const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-ana-lib-add]'):null;if(!button)return;
+ const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-ana-lib-add],button[data-ana-lib-favorite]'):null;if(!button)return;
+ if(button.dataset.anaLibFavorite!==undefined){
+  const name=normLibrary(catalog[Number(button.dataset.anaLibFavorite)][0]);
+  const p=productData(),found=p.favorites.includes(name);
+  if(commitProduct({...p,favorites:found?p.favorites.filter(item=>item!==name):[...p.favorites,name]})){
+   if(list.value==='favorites')refresh();else button.setAttribute('aria-pressed',String(!found));
+  }
+  return;
+ }
  const x=catalog[Number(button.dataset.anaLibAdd)];if(!x)return;
  const di=todayPlan();if(di===null){notify('O plano terminou ou ainda não começou. Consulte Semana ou registre uma atividade avulsa.');return;}
  const rows=planForDay(di);
  if(rows.some((row,i)=>normLibrary(state.exerciseEdits[editKey(di,i)]?.name||row[0])===normLibrary(x[0]))){notify('Este exercício já está no treino de hoje.');return;}
  (state.extraExercises[extraKey(di)] ||= []).push([x[0],x[1]==='Cardio'?'15 min':'3 × 12',newExtraId()]);
- save();button.textContent='✓';button.disabled=true;
+ save();const p=productData(),name=normLibrary(x[0]);
+ commitProduct({...p,recent:[name,...p.recent.filter(item=>item!==name)].slice(0,25)});button.textContent='✓';button.disabled=true;
  });
  refresh();
 }

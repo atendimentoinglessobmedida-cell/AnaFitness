@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import {ask} from "./feedback";
+import {mergeProductSeries} from './productMerge';
 import {syncAction} from "./syncDecision";
 import { state, saveListeners } from './state';
 import { backup, saveStoredState } from './backup';
@@ -53,7 +54,16 @@ async function push(code: string, expected: string | null) {
 }
 function pull(row: Row): never {
   backup('import');
-  saveStoredState(migrateState(structuredClone(row.data as Record<string, unknown>)));
+  const next=migrateState(structuredClone(row.data as Record<string, unknown>));
+  if(state.productV2){
+   if(!next.productV2)next.productV2=state.productV2;
+   else if(state.productV2.version===1&&next.productV2.version===1){
+    const {series,conflicts}=mergeProductSeries(state.productV2,next.productV2);
+    if(conflicts.length)throw new Error('Há séries divergentes. As duas cópias foram preservadas; exporte o backup antes de resolver');
+    next.productV2={...next.productV2,series};
+   }else throw new Error('Versão de dados de treino incompatível');
+  }
+  saveStoredState(next);
   writeMeta({ remote: row.updated_at, dirty: false, lastOk: new Date().toISOString() });
   location.reload();
   throw new Error('recarregando');
