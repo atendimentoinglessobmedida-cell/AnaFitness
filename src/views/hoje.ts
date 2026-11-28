@@ -1,3 +1,8 @@
+import {commitProduct,productData} from '../productStorage';
+import {numberInput,isPersonalRecord} from '../productWeek';
+import {notify} from '../feedback';
+import {rowId} from '../migrations';
+import {plannedExercise} from '../planState';
 import {exerciseRest} from '../exerciseRest';
 import {clearSavedWorkoutDraft} from '../workoutMetrics';
 import { state, save } from '../state';
@@ -31,7 +36,8 @@ function info(di: number, ei: number): Info {
   const reference = ei < activePlan()[di][2].length ? referenceLoads[rawName] : undefined;
   const hasLoad = Object.prototype.hasOwnProperty.call(edit, 'load');
   const sug = !own ? suggestedLoad(edit.name || rawName) : undefined;
-  const load = sug ? String(sug.load) : (hasLoad ? String(edit.load ?? '') : (reference ? String(goalLoad(reference[0])) : ''));
+  const planned=plannedExercise(di,ei);
+  const load = own && hasLoad ? String(edit.load??'') : planned ? String(planned.load??'') : sug ? String(sug.load) : (hasLoad ? String(edit.load ?? '') : (reference ? String(goalLoad(reference[0])) : ''));
   const unit = edit.loadUnit || (reference ? reference[1] : 'kg');
   const name = edit.name || rawName;
   const dose = own?.dose || (prior?.sets && prior?.reps ? prior.sets + ' × ' + prior.reps : prior?.dose) || rawDose;
@@ -73,7 +79,7 @@ export function renderHoje(v: HTMLElement) {
     v.innerHTML = head + '<section class="card"><h3>Exercícios pulados</h3><p>Você pulou ' + pending.length + ' exercício(s). Quer retomar agora?</p><button class="button" data-hoje-unskip="1">Retomar pulados</button></section>';
     return;
   }
-  const n = sess.sets[cur.key] || 0;
+  const n = countSets(cur.key,sess);
   const next = Math.min(cur.sets, n + 1);
   const loadNum = Number(cur.load);
   const hasLoad = cur.load !== '' && Number.isFinite(loadNum);
@@ -85,6 +91,11 @@ export function renderHoje(v: HTMLElement) {
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
   const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (i.strength ? ' · descanso entre séries: ' + esc(i.interval) : '') + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
   v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+}
+
+function countSets(key:string,session:Session) {
+ const prefix=key+':set:';
+ return Math.max(session.sets[key]??0,...Object.values(productData().series).filter(item=>item.id.startsWith(prefix)).map(item=>item.number));
 }
 
 export function registerHoje(render: () => void) {
@@ -112,10 +123,29 @@ export function registerHoje(render: () => void) {
     const at = (ei: string) => info(di, Number(ei));
     if (d.hojeSet !== undefined) {
       const i = at(d.hojeSet); const sess = readSession();
-      const n = (sess.sets[i.key] || 0) + 1;
-      sess.sets[i.key] = n; writeSession(sess);
-      let lastOfAll = false;
-      if (n >= i.sets) { state.exerciseEdits[i.key]={...i.base,name:i.name,sets:String(i.sets),reps:i.reps,load:i.load,loadUnit:i.unit,interval:i.interval,dose:i.dose}; state.weekChecks[i.key] = true; sess.fb = i.key; writeSession(sess); save(); lastOfAll = planForDay(di).every((_, ei) => state.weekChecks[editKey(di, ei)] || sess.skip[editKey(di, ei)]); }
+      const form=document.querySelector<HTMLFormElement>('form[data-hoje-metrics="'+i.ei+'"]');
+      if(form&&!form.reportValidity())return;
+      const fields=form?new FormData(form):undefined;
+      const sets=numberInput(fields?.get('sets'))??i.sets;
+      const reps=numberInput(fields?.get('reps'))??numberInput(i.reps);
+      const load=numberInput(fields?.get('load'))??numberInput(i.load);
+      const n=countSets(i.key,sess)+1;
+      if(n>sets){notify('As séries deste exercício já foram registradas.');return;}
+      const id=i.key+':set:'+n;
+      const product=productData();
+      const entry={id,week:weekKey(),day:di,exerciseId:rowId(planForDay(di)[i.ei]),name:i.name,reps,load,number:n,at:new Date().toISOString()};
+      if(!commitProduct({...product,series:{...product.series,[id]:entry}}))return;
+      sess.sets[i.key]=n;
+      let lastOfAll=false;
+      if(n>=sets){
+       state.exerciseEdits[i.key]={...i.base,name:i.name,sets:String(sets),reps:String(reps??i.reps),load:String(load??''),loadUnit:i.unit,interval:i.interval,dose:sets+' × '+(reps??i.reps)};
+       state.weekChecks[i.key]=true;
+       sess.fb=i.key;
+       save();
+       lastOfAll=planForDay(di).every((_,ei)=>state.weekChecks[editKey(di,ei)]||sess.skip[editKey(di,ei)]);
+      }
+      writeSession(sess);
+      notify(product.gamification&&isPersonalRecord(Object.values(product.series),entry)?'Série salva. Nova maior carga registrada para este exercício.':'Série salva neste aparelho.');
       restExercise = i.name;
       restEnd = lastOfAll ? 0 : Date.now() + restSeconds(i.interval) * 1000;
       render(); return;

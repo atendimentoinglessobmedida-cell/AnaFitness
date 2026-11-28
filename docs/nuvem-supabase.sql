@@ -42,3 +42,6 @@ revoke all on function public.get_state(text) from public;
 revoke all on function public.put_state(text, jsonb, timestamptz) from public;
 grant execute on function public.get_state(text) to anon;
 grant execute on function public.put_state(text, jsonb, timestamptz) to anon;
+
+-- A versão por séries e planos é opcional. Aplique docs/nuvem-produto-v2.sql
+-- em uma segunda etapa, preservando app_state, get_state e put_state.

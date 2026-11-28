@@ -353,3 +353,10 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
 .treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
 .treadmill-form input { max-width:100%; }
 .treadmill-form legend { font-weight:700; }
+
+.ana-focus { overflow:hidden; }
+.ana-focus-view {
+  position:fixed; inset:0; z-index:70; overflow:auto; overscroll-behavior:contain;
+  background:Canvas; color:CanvasText; padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+#product-local progress { display:block; width:100%; margin-bottom:8px; }
