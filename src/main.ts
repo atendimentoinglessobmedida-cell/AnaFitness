@@ -1,7 +1,7 @@
 import { save } from './state';
 import { weeks } from './data/plano';
 import { newExtraId } from './migrations';
-import { planForDay, editKey } from './planState';
+import { planForDay, editKey, activePlan } from './planState';
 import { renderVideoaulas } from './views/videoaulas';
 import { renderLipedema } from './views/lipedema';
 import { renderInicio } from './views/inicio';
@@ -129,7 +129,7 @@ function render() {
 
   if (state.tab === 'perfil') renderPerfil(v!);
   if(state.tab==='consciencia')awarenessSettings(v);
-  if(state.tab==='hoje'||state.tab==='plano')awarenessCard(v);
+  if(state.tab==='hoje')awarenessCard(v);
 
 }
 
@@ -199,25 +199,27 @@ const LIBRARY = [
 ];
 const normLibrary=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function renderLibrary(v:HTMLElement){
- const groups=['Todos',...new Set(LIBRARY.map(x=>x[1]))], equipment=['Todos',...new Set(LIBRARY.map(x=>x[2]))];
+ const catalog=LIBRARY.map(x=>[...x]);
+ for(const day of activePlan())for(const [name,dose] of day[2])if(!catalog.some(x=>normLibrary(x[0])===normLibrary(name)))catalog.push([name,'Meu plano','Outros',dose]);
+ const groups=['Todos',...new Set(catalog.map(x=>x[1]))], equipment=['Todos',...new Set(catalog.map(x=>x[2]))];
  const opts=(a:string[])=>a.map(x=>'<option>'+esc(x)+'</option>').join('');
- v.innerHTML='<section class="card"><h2>Biblioteca de exercícios</h2><p>Busque por nome, músculo ou equipamento e adicione ao treino de hoje.</p><label>Buscar<input id="ana-lib-query" type="search" placeholder="Ex.: face pull, glúteos, polia"></label><label>Grupo muscular<select id="ana-lib-group">'+opts(groups)+'</select></label><label>Equipamento<select id="ana-lib-equipment">'+opts(equipment)+'</select></label></section><div id="ana-lib-results" aria-live="polite"></div>';
+ v.innerHTML='<section class="card"><h2>Biblioteca de exercícios</h2><label>Buscar<input id="ana-lib-query" type="search" placeholder="Ex.: face pull, glúteos, polia"></label><details><summary>Filtros</summary><label>Grupo muscular<select id="ana-lib-group">'+opts(groups)+'</select></label><label>Equipamento<select id="ana-lib-equipment">'+opts(equipment)+'</select></label></details></section><div id="ana-lib-results" aria-live="polite"></div>';
  const q=v.querySelector<HTMLInputElement>('#ana-lib-query')!,g=v.querySelector<HTMLSelectElement>('#ana-lib-group')!,e=v.querySelector<HTMLSelectElement>('#ana-lib-equipment')!,out=v.querySelector<HTMLElement>('#ana-lib-results')!;
  const refresh=()=>{
- const rows=LIBRARY.map((x,i)=>({x,i})).filter(({x})=>(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)));
- out.innerHTML='<p>'+rows.length+' exercícios encontrados</p>'+rows.map(({x,i})=>'<article class="card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+' · '+esc(x[2])+'</p><p>'+esc(x[3])+'</p><p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta exercício')+'">Vídeos de execução ↗</a></p><button class="button" data-ana-lib-add="'+i+'">＋ Adicionar ao treino de hoje</button></article>').join('')+(rows.length?'':'<p>Nenhum resultado. Tente outro nome ou limpe os filtros.</p>');
+ const rows=catalog.map((x,i)=>({x,i})).filter(({x})=>(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)||normLibrary(x.join(' ')).replace(/ /g,'').includes(t)));
+ out.innerHTML='<small>'+rows.length+' exercícios</small>'+rows.map(({x,i})=>'<article class="card" style="padding:10px;margin:6px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>'+esc(x[0])+'</strong><br><small>'+esc(x[1])+' · '+esc(x[2])+'</small><details><summary>Técnica</summary><p>'+esc(x[3])+'</p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta')+'">Ver vídeo ↗</a></details></div><button class="button" style="min-width:48px;min-height:48px" aria-label="Adicionar '+esc(x[0])+' ao treino de hoje" data-ana-lib-add="'+i+'">＋</button></article>').join('')+(rows.length?'':'<p>Nenhum exercício encontrado.</p>');
  };
  q.addEventListener('input',refresh);g.addEventListener('change',refresh);e.addEventListener('change',refresh);
  out.addEventListener('click',event=>{
  const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-ana-lib-add]'):null;if(!button)return;
- const x=LIBRARY[Number(button.dataset.anaLibAdd)];if(!x)return;
+ const x=catalog[Number(button.dataset.anaLibAdd)];if(!x)return;
  const now=new Date(),di=(now.getDay()+6)%7;const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-di);const key=[mon.getFullYear(),String(mon.getMonth()+1).padStart(2,'0'),String(mon.getDate()).padStart(2,'0')].join('-');
  const idx=weeks.indexOf(key);if(idx<0){alert('Hoje está fora do período do plano disponível.');return;}
  shiftWeek(idx-weeks.indexOf(weekKey()));selectDay(di);
  const rows=planForDay(di);
  if(rows.some((row,i)=>normLibrary(state.exerciseEdits[editKey(di,i)]?.name||row[0])===normLibrary(x[0]))){alert('Este exercício já está no treino de hoje.');return;}
  (state.extraExercises[extraKey(di)] ||= []).push([x[0],x[1]==='Cardio'?'15 min':'3 × 12',newExtraId()]);
- state.tab='plano';save();render();window.scrollTo(0,0);
+ save();button.textContent='✓';button.disabled=true;
  });
  refresh();
 }
@@ -298,7 +300,7 @@ function awarenessCard(v:HTMLElement){
  const contextual=completed?'Como posso celebrar o cuidado que tive comigo hoje?':state.tab==='hoje'&&v.querySelector('[data-hoje-set]')?'Que escolha respeita meu corpo nesta série?':'';
  const phrase=contextual&&awarenessOffset===0?contextual:bank[(day+awarenessOffset)%bank.length];
  const card=document.createElement('aside');card.className='card';card.style.cssText='background:#f5eff9;border:1px solid #e6d9ef;padding:10px 14px;margin:8px 0';
- card.innerHTML='<small>CONSCIÊNCIA EM MOVIMENTO</small><p style="margin:6px 0;color:#674481;font-style:italic">'+esc(phrase)+'</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="button ghost" data-awareness-next>Outra inspiração</button><button class="button ghost" data-awareness-fav>'+ (awareness.favorites.includes(phrase)?'♥ Favorita':'♡ Favoritar')+'</button></div>';
+ card.innerHTML='<p style="margin:6px 0;color:#674481;font-style:italic">'+esc(phrase)+'</p><details><summary>Inspiração</summary><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="button ghost" data-awareness-next>Outra inspiração</button><button class="button ghost" data-awareness-fav>'+ (awareness.favorites.includes(phrase)?'♥ Favorita':'♡ Favoritar')+'</button></div></details>';
  card.querySelector('[data-awareness-next]')?.addEventListener('click',()=>{awarenessOffset++;card.remove();awarenessCard(v);});
  card.querySelector('[data-awareness-fav]')?.addEventListener('click',()=>{awareness.favorites=awareness.favorites.includes(phrase)?awareness.favorites.filter(x=>x!==phrase):[...awareness.favorites,phrase];storeAwareness();card.remove();awarenessCard(v);});
  v.appendChild(card);
