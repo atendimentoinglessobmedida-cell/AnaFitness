@@ -373,3 +373,31 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
   background:Canvas; color:CanvasText; padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
 #product-local progress { display:block; width:100%; margin-bottom:8px; }
+
+.ana-home-header .brand { padding-block: 24px; align-items: center; }
+.ana-home { display: grid; gap: 20px; padding-block: 8px; }
+.ana-home .muted, .ana-home h2 { margin: 0; }
+.ana-home h2 { font-size: clamp(27px, 7vw, 38px); line-height: 1.15; }
+.ana-home h2 em { color: #793a94; font-style: normal; }
+.ana-home-kicker { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #743987; }
+.ana-home-wide { width: 100%; min-height: 52px; }
+.ana-home-feature { padding: clamp(20px, 6vw, 32px); border-radius: 22px; background: #39234d; color: #fff; }
+.ana-home-feature h3 { margin-block: 20px 12px; font-size: clamp(23px, 6vw, 32px); line-height: 1.2; }
+.ana-home-feature .ana-home-kicker { color: #e6baf7; }
+.ana-home-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 20px; }
+.ana-home-stats div { display: flex; flex-direction: column-reverse; gap: 5px; }
+.ana-home-stats dt { font-size: 12px; color: #f0e1f5; }
+.ana-home-stats dd { margin: 0; font-size: 24px; font-weight: 800; }
+.ana-home-feature .ana-home-open { background: #e6baf7; color: #39234d; }
+.ana-home-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ana-home-shortcuts button { margin: 0; text-align: left; min-height: 92px; }
+.ana-home-shortcuts small { display: block; margin-top: 6px; }
+.ana-home .ana-backup .button { width: 100%; margin-block: 4px; }
+@media(prefers-color-scheme:dark) { .ana-home h2 em, .ana-home > .ana-home-kicker { color: #e6baf7; } }
+header.ana-home-header { background: #39234d; color: #fff; }
+header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
+.ana-home-header .ana-header-profile { display: none; }
+.ana-home-header ~ .ana-bottom { grid-template-columns: .85fr 1.45fr 1.1fr .8fr .8fr; }
+.ana-home-header ~ .ana-bottom button { display: flex; align-items: center; justify-content: center; background: #f1e8f5; color: #50335f; }
+.ana-home-header ~ .ana-bottom button.active { background: #39234d; color: #fff; }
+.ana-home-header ~ .ana-bottom button span { display: none; }

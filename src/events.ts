@@ -22,6 +22,10 @@ document.addEventListener('change', e => { if (e.target instanceof HTMLInputElem
 document.addEventListener('click', async e => {
   const t = e.target instanceof Element ? e.target.closest('button') : null;
   if (!t) return;
+  if (t.hasAttribute('data-backup-import')) {
+    document.getElementById('ana-import')?.click();
+    return;
+  }
   if(t.dataset.loadStep!==undefined){
     const input=t.closest('form')?.querySelector<HTMLInputElement>('input[name="load"]');
     if(input){const n=input.valueAsNumber;input.value=String(Math.max(0,Math.round(((Number.isFinite(n)?n:0)+Number(t.dataset.loadStep))*100)/100));input.dispatchEvent(new Event('input',{bubbles:true}));}

@@ -1,5 +1,40 @@
+import { activePlan, planForDay, todayPlan } from '../planState';
 import { state } from '../state';
-export function renderInicio(v: HTMLElement) {
+import { esc } from '../utils';
+import { backupPanel } from './perfil';
 
-    v.innerHTML = `<h2>Seu espaço de evolução ✨</h2><p class="muted">Um começo acolhedor para acompanhar hábitos, atividades e resultados sem pressa.</p><div class="grid"><div class="card"><div class="metric">${state.workouts.length}</div><div class="muted">Atividades registradas</div></div><div class="card"><div class="metric">${state.measurements.length}</div><div class="muted">Medições</div></div><div class="card"><div class="metric">${state.meals.length}</div><div class="muted">Registros alimentares</div></div></div><div class="card"><h3>O plano da Ana</h3><p>Emagrecimento gradual, preservação muscular, mais disposição e constância. Para braços, fortalecer ombros, tríceps, bíceps e costas ajuda a desenvolver definição; exercícios não eliminam gordura localizada.</p><div class="notice">Antes de montar treinos específicos, preencha seu perfil e informe quais atividades já pratica. As cargas de referência em Meu Treino são editáveis e devem ser ajustadas à execução e à máquina utilizada.</div><p><button class="button" data-tab="perfil">Completar meu perfil</button></p></div><div class="card"><h3>Princípios do projeto</h3><p>💜 Movimento prazeroso e sustentável</p><p>🏋️ Força para preservar músculos</p><p>🚶 Cardio ajustado ao condicionamento</p><p>🥗 Alimentação equilibrada, sem dietas extremas</p></div>`;
+export function renderInicio(view: HTMLElement) {
+  const day = todayPlan();
+  const workout = day === null ? undefined : activePlan()[day];
+  const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(new Date());
+  const runs = state.workouts.filter(workout => workout.name === 'Corrida').length;
+  const shortcuts = [
+    ['corrida', '🏃 Corrida', 'Foto da esteira e link da aula'],
+    ['evolucao', '📈 Evolução', 'Resultados e histórico'],
+    ['saude', '♡ Saúde', 'Indicadores e medidas'],
+    ['videoaulas', '▶ Videoaulas', 'Execução e mobilidade'],
+  ];
+  view.innerHTML = `
+    <div class="ana-home">
+      <p class="ana-home-kicker">Sua jornada fitness</p>
+      <h2>Seu treino, <em>seu ritmo.</em></h2>
+      <p class="muted">Consulte seu plano e seus registros.</p>
+      <button class="button ana-home-wide" type="button" data-tab="corrida">Registrar corrida</button>
+      <section class="ana-home-feature">
+        <p class="ana-home-kicker">Treino em destaque · ${esc(weekday)}</p>
+        <h3>${esc(workout?.[1] ?? 'Seu plano semanal')}</h3>
+        <p>${day === null ? 'Consulte as semanas do seu plano.' : 'Planejamento atual · ' + planForDay(day).length + ' atividades'}</p>
+        <dl class="ana-home-stats">
+          <div><dt>Atividades</dt><dd>${state.workouts.length}</dd></div>
+          <div><dt>Medições</dt><dd>${state.measurements.length}</dd></div>
+          <div><dt>Corridas</dt><dd>${runs}</dd></div>
+        </dl>
+        <button class="button ana-home-wide ana-home-open" type="button" data-tab="${workout ? 'hoje' : 'plano'}">▶ Abrir meu treino →</button>
+      </section>
+      <button class="button ghost ana-home-wide" type="button" data-tab="treinos">＋ Adicionar atividade ao dia</button>
+      <div class="ana-home-shortcuts">
+        ${shortcuts.map(([tab, title, description]) => `<button class="card" type="button" data-tab="${tab}"><strong>${title}</strong><small>${description}</small></button>`).join('')}
+      </div>
+      ${backupPanel()}
+    </div>`;
 }
