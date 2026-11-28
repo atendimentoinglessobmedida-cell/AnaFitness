@@ -52,3 +52,20 @@ export function shouldRemindBackup(){
 export function getLastExportDate(){
  try {const raw=localStorage.getItem(exportKey);const t=raw?Date.parse(raw):NaN;return Number.isFinite(t)?new Date(t).toLocaleDateString('pt-BR'):'Nenhuma exportação confirmada.';}catch{return 'Data indisponível.';}
 }
+
+export function availableBackups() {
+ try {
+  return Array.from({length:localStorage.length},(_,i)=>localStorage.key(i) ?? '')
+    .filter(key=>backupKey(key))
+    .sort((a,b)=>b.localeCompare(a));
+ } catch { return []; }
+}
+function backupKey(key:string) {
+ return key.startsWith(prefix) && /^\d{8}(?:-(?:import|migration)-\d+)?$/.test(key.slice(prefix.length));
+}
+export function exportLocalCopy(key:string) {
+ if (!backupKey(key)) throw new Error('Cópia inválida.');
+ const raw=localStorage.getItem(key);
+ if (raw === null) throw new Error('Cópia indisponível neste aparelho.');
+ download(raw, 'anafitness-' + key.slice(prefix.length) + '.json');
+}

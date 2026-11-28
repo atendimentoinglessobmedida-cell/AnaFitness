@@ -3,7 +3,7 @@ import {clearSavedWorkoutDraft} from './workoutMetrics';
 import {notify,ask} from './feedback';
 import { refreshExercise, refreshProgress } from './exerciseRender';
 import { state, save, base } from './state';
-import { backup, saveStoredState, exportBackup, confirmBackupExport } from './backup';
+import { backup, saveStoredState, exportBackup, confirmBackupExport, exportLocalCopy } from './backup';
 import { migrateState, newExtraId } from './migrations';
 import type { Activity, Meal, Measurement, HealthNote, HealthMetric, Profile } from './types';
 const formValues = (form: HTMLFormElement): Record<string,string> => Object.fromEntries(Array.from(new FormData(form).entries(), ([key,value])=>[key,String(value)]));
@@ -72,6 +72,10 @@ document.addEventListener('click', async e => {
       save();
       render();
     });
+  }
+  if (t.dataset.localCopy) {
+    try { exportLocalCopy(t.dataset.localCopy); } catch (error) { notify(String(error)); }
+    return;
   }
   if (t.id === 'export') {
     try {

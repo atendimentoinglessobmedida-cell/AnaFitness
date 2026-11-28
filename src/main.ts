@@ -1,3 +1,6 @@
+import { renderHistorico } from './views/historico';
+import { renderDesafio } from './views/desafio';
+import { renderAgenda } from './views/agenda';
 import {productData} from './productStorage';
 import {renderProduct,initProductCloud} from './productView';
 import './pwa';
@@ -36,6 +39,9 @@ let libraryFromWorkout=false;
 state.healthMetrics ||= [];
 const tabs = [
   ['inicio', 'Início'],
+  ['desafio10k', 'Desafio 10 km'],
+  ['agenda', 'Agenda integrada'],
+  ['historico', 'Histórico de atividades e corridas'],
   ['treinos', '＋ Atividade'],
   ['videoaulas', 'Vídeos por objetivo'],
   ['complementares','Atividades complementares'],
@@ -65,7 +71,7 @@ function render() {
   v.classList.toggle('ana-focus-view',focusedToday);
   if (state.tab === 'mais') {
     const groups = [
-      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','produto']],
+      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','produto','desafio10k','agenda','historico']],
       ['Vídeos e áudio', ['videoaulas','complementares','videoaulas-antigas','videos','spotify']],
       ['Bem-estar e conta', ['lipedema','alimentacao','perfil','consciencia']],
     ] as const;
@@ -90,7 +96,10 @@ function render() {
   if (state.tab === 'cargas') renderLoads(v);
   if (state.tab === 'conquistas') v.innerHTML = productData().gamification?rewards46():'<section class="card"><p>Motivação desativada.</p><button data-tab="produto" class="button">Abrir preferências</button></section>';
   if (state.tab === 'lipedema') renderLipedema(v!);
-  if (state.tab === 'inicio') renderInicio(v!);
+  if (state.tab === 'inicio') renderInicio(v);
+  if (state.tab === 'desafio10k') renderDesafio(v);
+  if (state.tab === 'agenda') renderAgenda(v);
+  if (state.tab === 'historico') renderHistorico(v);
 
   if (state.tab === 'treinos' || state.tab === 'corrida') renderAtividade(v, state.tab === 'corrida');
 
@@ -111,7 +120,7 @@ function render() {
 
   if (state.tab === 'evolucao') {
     renderEvolucao(v);
-    v.insertAdjacentHTML('afterbegin','<p><button class="button" data-tab="produto">Cargas por exercício e metas</button> <button class="button ghost" data-tab="cargas">Histórico de cargas</button></p>');
+    v.insertAdjacentHTML('afterbegin','<div class="ana-actions"><button class="button" data-tab="produto">Cargas por exercício e metas</button><button class="button ghost" data-tab="cargas">Histórico de cargas</button><button class="button ghost" data-tab="historico">Atividades e corridas</button></div>');
   }
 
   if (state.tab === 'saude') renderSaude(v!);
