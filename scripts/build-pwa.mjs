@@ -16,6 +16,7 @@ const version=hash.digest('hex').slice(0,16);
 const urls=paths.map(p=>'/'+p.slice(root.length+1).replaceAll('\\','/'));
 const sw=`const CACHE='anafitness-static-${version}';
 const ASSETS=${JSON.stringify(urls)};
+self.addEventListener('message',event=>{if(event.data==='ACTIVATE_UPDATE')event.waitUntil(self.skipWaiting());});
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('anafitness-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
