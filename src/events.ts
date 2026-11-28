@@ -1,3 +1,4 @@
+import {treadmillNotes} from './treadmillForm';
 import {clearSavedWorkoutDraft} from './workoutMetrics';
 import {notify,ask} from './feedback';
 import { refreshExercise, refreshProgress } from './exerciseRender';
@@ -121,7 +122,11 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const d = formValues(form);
   if (key === 'profile') state.profile = d as unknown as Profile;
-  else if(key==='workouts')state.workouts.push(d as unknown as Activity);
+  else if(key==='workouts') {
+    const notes = treadmillNotes(form,d.notes ?? '',d.name);
+    if (notes === null) return;
+    state.workouts.push({...d,notes} as unknown as Activity);
+  }
   else if(key==='meals')state.meals.push(d as unknown as Meal);
   else if(key==='measurements')state.measurements.push(d as unknown as Measurement);
   else if(key==='notes')state.notes.push(d as unknown as HealthNote);

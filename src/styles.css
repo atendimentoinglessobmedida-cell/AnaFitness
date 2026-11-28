@@ -349,3 +349,7 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
 }
 [data-exercise-edit] button[type=submit], [data-hoje-metrics] button[type=submit] { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; }
 #pwa-update { display:block; max-width:calc(100% - 2rem); margin:8px auto; }
+
+.treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
+.treadmill-form input { max-width:100%; }
+.treadmill-form legend { font-weight:700; }
