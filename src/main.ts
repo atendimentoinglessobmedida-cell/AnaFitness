@@ -214,6 +214,31 @@ function renderLibrary(v:HTMLElement){
  refresh();
 }
 
+
+ // Clear editable workout metrics on focus, restoring untouched values on blur.
+ const metricOriginals = new WeakMap<HTMLInputElement,string>();
+ document.addEventListener('focusin',event=>{
+  const input=event.target;
+  if(!(input instanceof HTMLInputElement)||!input.matches('input[name="sets"],input[name="reps"],input[name="load"]')||input.readOnly||input.disabled)return;
+  if(!input.closest('form[data-exercise-edit],form[data-progression]'))return;
+  metricOriginals.set(input,input.value);
+  input.value='';
+ });
+ document.addEventListener('focusout',event=>{
+  const input=event.target;
+  if(!(input instanceof HTMLInputElement)||!metricOriginals.has(input))return;
+  if(input.value.trim()==='')input.value=metricOriginals.get(input)||'';
+  metricOriginals.delete(input);
+ });
+ // Restore blank focused metrics before keyboard submission as well.
+ document.addEventListener('submit',event=>{
+  const form=event.target;
+  if(!(form instanceof HTMLFormElement))return;
+  form.querySelectorAll<HTMLInputElement>('input[name="sets"],input[name="reps"],input[name="load"]').forEach(input=>{
+   if(metricOriginals.has(input)&&input.value.trim()==='')input.value=metricOriginals.get(input)||'';
+  });
+ },true);
+
 registerHoje(render);
 registerEvolucao(render);
 registerMover(render);
