@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: TypeScript
         run: npm run typecheck
-      - name: Testes de migração
+      - name: Testes
         run: npm test
       - name: Build
         if: success() || failure()
