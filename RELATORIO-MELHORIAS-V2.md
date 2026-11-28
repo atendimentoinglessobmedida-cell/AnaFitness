@@ -13,3 +13,7 @@
 **Dados e validação.** A chave e o esquema principal foram preservados. O bloco opcional `productV2` tem versão 1 e a primeira escrita exige backup do estado anterior. O app antigo segue lendo os dados principais. Os testes de tipo, unidade e build passaram. Chromium com dados fictícios confirmou gravação por série, restauração após recarga, aprovação explícita e preferência. Capturas em 360, 390 e 768 px, critérios de instalação e recarga offline foram verificados localmente. Dois aparelhos simulados passaram por desconexão, reenvio e conflito contra Postgres local. Nenhum Supabase de produção foi alterado.
 
 **Antes de incorporar.** Exporte um backup no aparelho com o histórico. Confira o preview e os dados locais em uma instalação controlada. Antes de ativar a sincronização nova, use o [guia de nuvem](docs/CONFIGURAR-NUVEM.md) para aplicar o SQL aditivo em homologação e conferir as variáveis da Vercel.
+
+## Sincronização do histórico
+
+Acrescentei revisão e confirmação no aparelho antes do primeiro envio de treinos, cargas, medidas, alimentação, notas, saúde, lipedema e ajustes do plano. O histórico usa um cursor à parte para preservar o protocolo de séries e planos. Reenvios idênticos são deduplicados. Se um registro com identidade estável divergir, o vigente fica em uso e a outra versão aparece para conferência. Exclusões automáticas e a consolidação de edições de registros antigos sem identidade estável ficam fora deste protocolo.

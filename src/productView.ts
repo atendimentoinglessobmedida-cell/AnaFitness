@@ -1,3 +1,4 @@
+import {historyAdapter} from './historyAdapter';
 import {createProductCloud} from './productCloud';
 import {date} from './utils';
 import {weeks,weekGoals,referenceLoads} from './data/plano';
@@ -12,7 +13,7 @@ import {makeRow,normalizeExercise,numberInput,type Evidence} from './productWeek
 
 let cloud:ReturnType<typeof createProductCloud>|undefined;
 export function initProductCloud(){
- cloud??=createProductCloud({namespace:'anafitness',key:'fitness46-ana-tassi-v1',get:productData,write:commitProduct,
+ cloud??=createProductCloud({namespace:'anafitness',history:historyAdapter,key:'fitness46-ana-tassi-v1',get:productData,write:commitProduct,
   canApplyPlan:week=>week>date()&&!Object.keys(state.weekChecks).some(key=>key.startsWith(week+':'))&&
    !Object.keys(state.exerciseEdits).some(key=>key.startsWith(week+':'))&&!Object.values(productData().series).some(set=>set.week===week),
  });
