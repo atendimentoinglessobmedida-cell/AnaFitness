@@ -31,7 +31,9 @@ state.healthMetrics ||= [];
 const tabs = [
   ['inicio', 'Início'],
   ['treinos', '＋ Atividade'],
-  ['videoaulas', '▶ Videoaulas'],
+  ['videoaulas', 'Vídeos por objetivo'],
+  ['complementares','Atividades complementares'],
+  ['videoaulas-antigas','Videoaulas anteriores'],
   ['conquistas', '🏆 Conquistas'],
   ['plano', 'Meu Treino'],
   ['biblioteca', 'Biblioteca de exercícios'],
@@ -48,10 +50,13 @@ const tabs = [
 function render() {
   el.innerHTML = `<style>
   body{background:#faf8fc} header{background:white;color:#39234d;padding:12px 16px;border-bottom:1px solid #eee5f2} header .avatar{width:46px;height:46px;border-radius:12px} header h1{font-size:23px;margin:0} header p{font-size:12px;color:#786c81} main.wrap{padding:12px 14px 100px;max-width:760px} .ana-bottom{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:white;border-top:1px solid #e9e0ef;box-shadow:0 -4px 18px #39235e0a} .ana-bottom button{border:0;border-radius:12px;padding:8px 4px;font-size:12px;display:grid;gap:3px;justify-items:center} .ana-bottom button span{font-size:20px} .ana-menu{display:grid;gap:8px} .ana-menu button{text-align:left;justify-content:space-between;background:white;color:#39234d;border:1px solid #eee5f2;width:100%} .plan-hero{padding:14px!important;background:#f0e8f7!important;color:#39234d!important;border:1px solid #e5d8eb;box-shadow:none!important} .plan-hero h2{font-size:21px;margin:4px 0 8px} .plan-hero p{font-size:12px} .plan-hero .plan-eyebrow{display:none} .plan-progress{background:#fff!important;color:#39234d!important} .plan-day-nav{margin:12px 0!important} .plan-day-nav button{padding:8px 2px!important;min-width:0} .plan-exercise{padding:12px!important;box-shadow:none!important} .plan-heading{padding:12px!important} .exercise-editor{margin-top:3px} .exercise-editor summary{padding:6px 0} .plan-rest{margin:8px 0!important} footer{padding-bottom:90px!important} .ana-back{margin:0 0 10px} .ana-week-help{font-size:13px;margin:8px 0} .ana-week-help summary{cursor:pointer;color:#75459a} 
-  </style><header><div class="wrap brand"><img class="avatar" src="/resources/fitness46-icon.png" alt="AnaFitness"><div><h1>AnaFitness</h1><p>Projeto Fitness 46</p></div><button class="button ghost" style="margin-left:auto" data-tab="perfil" aria-label="Meu perfil">Perfil</button></div></header><main class="wrap">${['plano','treinos','evolucao','mais'].includes(state.tab)?'':'<button class="button ghost ana-back" id="ana-back">← Voltar</button>'}<div id="view"></div></main><nav class="ana-bottom" aria-label="Navegação principal">${[['plano','Meu treino','▤'],['treinos','Atividade','＋'],['evolucao','Evolução','↗'],['mais','Mais','☰']].map(([id,label,icon])=>`<button data-tab="${id}" class="${(state.tab===id||(id==='mais'&&!['plano','treinos','evolucao'].includes(state.tab)))?'active':''}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav>`;
+  </style><header><div class="wrap brand"><img class="avatar" src="/resources/fitness46-icon.png" alt="AnaFitness"><div><h1>AnaFitness</h1><p>Projeto Fitness 46</p></div><button class="button ghost" style="margin-left:auto" data-tab="perfil" aria-label="Meu perfil">Perfil</button></div></header><main class="wrap">${['hoje','plano','cargas','mais'].includes(state.tab)?'':'<button class="button ghost ana-back" id="ana-back">← Voltar</button>'}<div id="view"></div></main><nav class="ana-bottom" aria-label="Navegação principal">${[['hoje','Hoje','✓'],['plano','Semana','▤'],['cargas','Cargas','↗'],['mais','Mais','☰']].map(([id,label,icon])=>`<button data-tab="${id}" class="${(state.tab===id||(id==='mais'&&!['hoje','plano','cargas'].includes(state.tab)))?'active':''}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}</nav>`;
   const v = document.getElementById('view')!;
-  if(state.tab==='mais') v.innerHTML='<h2>Mais opções</h2><div class="ana-menu">'+tabs.filter(([id])=>!['plano','treinos','evolucao'].includes(id)).map(([id,label])=>'<button class="button" data-tab="'+id+'">'+esc(label)+' <span>›</span></button>').join('')+'</div>';
-  if (state.tab === 'videoaulas') renderVideoaulas(v!);
+  if(state.tab==='mais') v.innerHTML='<h2>Mais opções</h2><div class="ana-menu">'+tabs.filter(([id])=>!['hoje','plano','cargas'].includes(id)).map(([id,label])=>'<button class="button" data-tab="'+id+'">'+esc(label)+' <span>›</span></button>').join('')+'</div>';
+  if (state.tab === 'videoaulas') renderHub(v,false);
+  if (state.tab === 'complementares') renderHub(v,true);
+  if (state.tab === 'videoaulas-antigas') renderVideoaulas(v);
+  if (state.tab === 'cargas') renderLoads(v);
   if (state.tab === 'conquistas') v.innerHTML = rewards46();
   if (state.tab === 'lipedema') renderLipedema(v!);
   if (state.tab === 'inicio') renderInicio(v!);
@@ -73,7 +78,7 @@ function render() {
   if (state.tab === 'biblioteca') renderLibrary(v);
   if (state.tab === 'novembro') renderNovembro(v!);
   if (state.tab === 'ciclo') renderCiclo(v!);
-  if (state.tab === 'hoje') renderHoje(v!);
+  if (state.tab === 'hoje') { renderHoje(v); v.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="button ghost" data-tab="plano">Semana / editar exercícios</button><button class="button ghost" data-tab="biblioteca">＋ Exercício</button><button class="button ghost" data-tab="videoaulas">Vídeos</button><button class="button ghost" data-tab="complementares">Complementares</button></div>'); }
 
 
   if (state.tab === 'videos') renderVideos(v!);
@@ -239,6 +244,37 @@ function renderLibrary(v:HTMLElement){
   });
  },true);
 
+
+const CARDIO_CATS=[["Corrida leve","corrida leve esteira guiada",30],["Perda de gordura","caminhada corrida moderada esteira",30],["Treino de 5 km","treino corrida 5 km esteira",30],["Melhorar o pace","treino ritmo tempo run esteira",25],["Preparação 10 km","treino corrida 10 km resistência",40],["HIIT e intervalados","treino intervalado esteira",25],["Bike Indoor","bike indoor baixo impacto",30],["Spinning","aula spinning bicicleta ergométrica",30]], COMPLEMENT_CATS=[["Funcional","treino funcional baixo impacto",15,[["Agachamento livre","3×12"],["Step-up","2×12"],["Flexão inclinada","2×12"]]],["Pilates","pilates estabilidade",15,[["Ponte de glúteos","3×12"],["Hundred adaptado","2×30 s"],["Clam shell","2×12"]]],["Yoga","yoga suave",15,[["Gato-vaca","2×10"],["Postura da criança","2×30 s"]]],["Alongamento","alongamento corpo inteiro",10,[["Alongamento de panturrilha","2×30 s"],["Alongamento peitoral","2×30 s"]]],["Core","treino core estabilidade",10,[["Dead bug","3×12"],["Bird dog","3×12"],["Prancha","3×30 s"]]],["Mobilidade e recuperação","mobilidade corpo inteiro",10,[["Rotação torácica","2×10"],["Mobilidade de tornozelo","2×12"]]]];
+
+type HubRow=[string,string,number, [string,string][]?];
+let hubChoice='';
+function todayPlan(){
+ const now=new Date(),di=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-di);
+ const key=[mon.getFullYear(),String(mon.getMonth()+1).padStart(2,'0'),String(mon.getDate()).padStart(2,'0')].join('-');
+ const idx=weeks.indexOf(key);if(idx<0)return null;
+ shiftWeek(idx-weeks.indexOf(weekKey()));selectDay(di);return di;
+}
+function renderHub(v:HTMLElement,complement:boolean){
+ const cats=(complement?COMPLEMENT_CATS:CARDIO_CATS) as HubRow[];
+ const search=(q:string)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+ const add=(n:string,d:string)=>'<button class="button" data-hub-add="'+esc(JSON.stringify([n,d]))+'">＋ Adicionar ao treino de hoje</button>';
+ const selected=cats.find(x=>x[0]===hubChoice);
+ v.innerHTML='<section class="card"><h2>'+(complement?'Atividades complementares':'Vídeos por objetivo')+'</h2><p>Escolha uma modalidade. Prefira intensidade confortável e não acumule sessões intensas.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+cats.map(x=>'<button class="button ghost" data-hub-cat="'+esc(x[0])+'">'+esc(x[0])+'</button>').join('')+'</div><p><button class="button ghost" data-tab="'+(complement?'videoaulas':'complementares')+'">'+(complement?'Corrida e bike':'Funcional, pilates, yoga e core')+'</button></p></section>';
+ if(selected){const [n,q,m,ex]=selected;v.insertAdjacentHTML('beforeend','<section class="card"><h2>'+esc(n)+'</h2><h3>Videoaulas</h3><p>Duração sugerida: '+m+' min. Busca temática, não vídeo individual verificado.</p><p><a target="_blank" rel="noopener noreferrer" href="'+search(q+' '+m+' minutos')+'">Buscar aulas no YouTube ↗</a></p>'+add(n+' · aula guiada',m+' min')+(ex?'<h3>Exercícios individuais</h3>'+ex.map(([name,dose])=>'<article class="entry"><strong>'+esc(name)+'</strong><p>'+esc(dose)+'</p><p><a target="_blank" rel="noopener noreferrer" href="'+search(name+' execução correta')+'">Ver técnica ↗</a></p>'+add(name,dose)+'</article>').join(''):'')+'</section>');}
+ v.onclick=e=>{const t=e.target instanceof Element?e.target.closest<HTMLButtonElement>('button'):null;if(!t)return;if(t.dataset.hubCat){hubChoice=t.dataset.hubCat;renderHub(v,complement);}if(t.dataset.hubAdd){const [n,d]=JSON.parse(t.dataset.hubAdd) as [string,string];const di=todayPlan();if(di===null){alert('Data fora do plano disponível.');return;}if(planForDay(di).some(x=>normLibrary(x[0])===normLibrary(n))){alert('Já está no treino de hoje.');return;}(state.extraExercises[extraKey(di)]||=[]).push([n,d,newExtraId()]);state.tab='plano';save();render();}};
+}
+function renderLoads(v:HTMLElement){
+ const rows=Object.entries(state.exerciseEdits).filter(([k,x])=>state.weekChecks[k]&&x.name&&x.load!==undefined&&x.load!==''&&Number.isFinite(Number(x.load))).map(([k,x])=>({name:x.name!,load:Number(x.load),week:k.slice(0,10),sets:x.sets||'',reps:x.reps||'',unit:x.loadUnit||'kg'}));
+ const logs=(state.loadLog||[]).filter(x=>x.load>0).map(x=>({name:x.name,load:x.load,week:x.date,sets:String(x.sets),reps:x.reps,unit:'kg'}));
+ const all=[...rows,...logs].sort((a,b)=>b.week.localeCompare(a.week));
+ const names=[...new Set(all.map(x=>x.name))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ v.innerHTML='<section class="card"><h2>Evolução de cargas</h2><p>Consulte cargas registradas em exercícios concluídos. Sugestões não contam como resultados.</p><label>Buscar exercício<input id="load-search" type="search"></label></section><div id="load-results"></div>';
+ const q=v.querySelector<HTMLInputElement>('#load-search')!,out=v.querySelector<HTMLElement>('#load-results')!;
+ const refresh=()=>{out.innerHTML=names.filter(n=>normLibrary(n).includes(normLibrary(q.value))).map(n=>{const entries=all.filter(x=>x.name===n);const last=entries[0];return '<details class="card"><summary><strong>'+esc(n)+'</strong> · '+last.load+' kg</summary>'+entries.map(x=>'<p>'+esc(x.week)+' · '+x.load+' kg · '+esc(x.sets)+' × '+esc(x.reps)+' · '+esc(x.unit)+'</p>').join('')+'</details>';}).join('')||'<p>Nenhuma carga registrada para esta busca.</p>';};q.oninput=refresh;refresh();
+}
+document.addEventListener('click',e=>{const t=e.target instanceof Element?e.target.closest<HTMLButtonElement>('button[data-tab="hoje"]'):null;if(t)todayPlan();},true);
+if(todayPlan()!==null)state.tab='hoje';
 registerHoje(render);
 registerEvolucao(render);
 registerMover(render);
