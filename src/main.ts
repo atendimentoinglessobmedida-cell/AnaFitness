@@ -92,7 +92,7 @@ function render() {
   if (state.tab === 'lipedema') renderLipedema(v!);
   if (state.tab === 'inicio') renderInicio(v!);
 
-  if (state.tab === 'treinos') renderAtividade(v!);
+  if (state.tab === 'treinos' || state.tab === 'corrida') renderAtividade(v, state.tab === 'corrida');
 
   if (state.tab === 'plano') { renderPlano(v!); v.insertAdjacentHTML('afterbegin','<button class="button ghost" data-tab="biblioteca" style="width:100%;margin-bottom:8px">＋ Buscar exercício na biblioteca</button><button class="button" data-tab="produto">Planejar semana</button>'); }
   if (state.tab === 'biblioteca') renderLibrary(v,libraryFromWorkout);
@@ -100,7 +100,7 @@ function render() {
   if (state.tab === 'ciclo') renderCiclo(v!);
   if (state.tab === 'hoje' && planHasEnded()) {
     v.innerHTML='<section class="card"><h2>O plano Nov–Fev terminou</h2><p>As semanas anteriores continuam disponíveis. Você pode registrar novas atividades avulsas.</p><button class="button" data-tab="plano">Rever semanas</button> <button class="button ghost" data-tab="treinos">Registrar atividade</button></section>';
-  } else if (state.tab === 'hoje') { renderHoje(v); v.insertAdjacentHTML('afterbegin','<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="button ghost" data-tab="plano">Semana / editar exercícios</button><button class="button ghost" data-tab="biblioteca">＋ Exercício</button><button class="button ghost" data-tab="videoaulas">Vídeos</button><button class="button ghost" data-tab="complementares">Complementares</button></div>'); }
+  } else if (state.tab === 'hoje') { renderHoje(v); v.insertAdjacentHTML('afterbegin','<p><button class="button" data-tab="corrida">Registrar corrida com foto e vídeo</button></p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="button ghost" data-tab="plano">Semana / editar exercícios</button><button class="button ghost" data-tab="biblioteca">＋ Exercício</button><button class="button ghost" data-tab="videoaulas">Vídeos</button><button class="button ghost" data-tab="complementares">Complementares</button></div>'); }
 
   if (state.tab === 'videos') renderVideos(v!);
 
