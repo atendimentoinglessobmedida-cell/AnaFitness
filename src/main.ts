@@ -94,13 +94,15 @@ function render() {
 
   if (state.tab === 'treinos' || state.tab === 'corrida') renderAtividade(v, state.tab === 'corrida');
 
-  if (state.tab === 'plano') { renderPlano(v!); v.insertAdjacentHTML('afterbegin','<button class="button ghost" data-tab="biblioteca" style="width:100%;margin-bottom:8px">＋ Buscar exercício na biblioteca</button><button class="button" data-tab="produto">Planejar semana</button>'); }
+  if (state.tab === 'plano') renderPlano(v);
   if (state.tab === 'biblioteca') renderLibrary(v,libraryFromWorkout);
   if (state.tab === 'novembro') renderNovembro(v!);
   if (state.tab === 'ciclo') renderCiclo(v!);
   if (state.tab === 'hoje' && planHasEnded()) {
     v.innerHTML='<section class="card"><h2>O plano Nov–Fev terminou</h2><p>As semanas anteriores continuam disponíveis. Você pode registrar novas atividades avulsas.</p><button class="button" data-tab="plano">Rever semanas</button> <button class="button ghost" data-tab="treinos">Registrar atividade</button></section>';
-  } else if (state.tab === 'hoje') { renderHoje(v); v.insertAdjacentHTML('afterbegin','<p><button class="button" data-tab="corrida">Registrar corrida com foto e vídeo</button></p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="button ghost" data-tab="plano">Semana / editar exercícios</button><button class="button ghost" data-tab="biblioteca">＋ Exercício</button><button class="button ghost" data-tab="videoaulas">Vídeos</button><button class="button ghost" data-tab="complementares">Complementares</button></div>'); }
+  } else if (state.tab === 'hoje') {
+    renderHoje(v);
+  }
 
   if (state.tab === 'videos') renderVideos(v!);
 
@@ -122,8 +124,20 @@ function render() {
     toggle.className='button ghost';
     toggle.id='ana-focus-toggle';
     toggle.textContent=focusedToday?'Sair da tela cheia':'Treinar em tela cheia';
-    toggle.onclick=()=>{focusedToday=!focusedToday;render();document.getElementById('ana-focus-toggle')?.focus();};
-    v.prepend(toggle);
+    toggle.onclick=()=>{
+      focusedToday=!focusedToday;
+      render();
+      if (focusedToday) document.getElementById('ana-focus-toggle')?.focus();
+      else document.querySelector<HTMLElement>('.ana-workout-options summary')?.focus();
+    };
+    if (focusedToday) v.prepend(toggle);
+    else {
+      const options = document.createElement('details');
+      options.className = 'ana-workout-options';
+      options.innerHTML = '<summary>Opções do treino</summary><div class="ana-actions"><button class="button ghost" data-tab="biblioteca">Buscar exercício</button><button class="button ghost" data-tab="videoaulas">Vídeos</button><button class="button ghost" data-tab="complementares">Atividades complementares</button></div>';
+      options.querySelector('.ana-actions')?.append(toggle);
+      v.append(options);
+    }
   }
   restoreWorkoutDrafts(v);
 
@@ -134,7 +148,7 @@ document.addEventListener('click',event=>{
  const button=event.target instanceof Element?event.target.closest('button[data-tab="biblioteca"]'):null;
  if(button)libraryFromWorkout=state.tab==='plano'||state.tab==='hoje';
 },true);
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&focusedToday){focusedToday=false;render();document.getElementById('ana-focus-toggle')?.focus();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&focusedToday){focusedToday=false;render();document.querySelector<HTMLElement>('.ana-workout-options summary')?.focus();}});
 
 if(todayPlan()!==null)state.tab='hoje';
 

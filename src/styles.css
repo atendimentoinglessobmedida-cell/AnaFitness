@@ -347,7 +347,20 @@ dialog form { display:flex; flex-wrap:wrap; gap:8px; }
  .muted, header p { color:#ded0e8!important; }
  a { color:#dfb9ff; }
 }
-[data-exercise-edit] button[type=submit], [data-hoje-metrics] button[type=submit] { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; }
+[data-exercise-edit] button[type=submit], [data-hoje-metrics] button[type=submit] { max-inline-size:100%; }
+.ana-workout-options { margin-block:12px; }
+.ana-workout-options > summary { cursor:pointer; padding-block:12px; }
+.ana-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px; }
+.ana-actions > button { flex:1 1 9rem; }
+.edit-fields input, .fields input, .fields select { min-inline-size:0; max-inline-size:100%; }
+.ana-bottom button { min-inline-size:0; overflow-wrap:anywhere; }
+#app-notice { pointer-events:none; }
+#app-notice button { pointer-events:auto; }
+.ana-focus #app-notice { z-index:80; bottom:calc(12px + env(safe-area-inset-bottom)); }
+@media (max-width:420px) {
+  .wrap .plan-day-nav { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .plan-day-nav button strong { font-size:14px; }
+}
 #pwa-update { display:block; max-width:calc(100% - 2rem); margin:8px auto; }
 
 .treadmill-form { border:1px solid currentColor; border-radius:12px; padding:12px; margin:12px 0; min-inline-size:0; }
