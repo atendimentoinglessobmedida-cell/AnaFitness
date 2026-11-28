@@ -225,7 +225,7 @@ function renderLibrary(v:HTMLElement){
  document.addEventListener('focusin',event=>{
   const input=event.target;
   if(!(input instanceof HTMLInputElement)||!input.matches('input[name="sets"],input[name="reps"],input[name="load"]')||input.readOnly||input.disabled)return;
-  if(!input.closest('form[data-exercise-edit],form[data-progression]'))return;
+  if(!input.closest('form[data-exercise-edit],form[data-progression],form[data-hoje-metrics]'))return;
   metricOriginals.set(input,input.value);
   input.value='';
  });
