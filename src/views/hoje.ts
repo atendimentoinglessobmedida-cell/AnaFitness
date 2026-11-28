@@ -1,5 +1,5 @@
 import {commitProduct,productData} from '../productStorage';
-import {numberInput} from '../productWeek';
+import {numberInput,isPersonalRecord} from '../productWeek';
 import {notify} from '../feedback';
 import {rowId} from '../migrations';
 import {plannedExercise} from '../planState';
@@ -145,7 +145,7 @@ export function registerHoje(render: () => void) {
        lastOfAll=planForDay(di).every((_,ei)=>state.weekChecks[editKey(di,ei)]||sess.skip[editKey(di,ei)]);
       }
       writeSession(sess);
-      notify('Série salva neste aparelho.');
+      notify(product.gamification&&isPersonalRecord(Object.values(product.series),entry)?'Série salva. Nova maior carga registrada para este exercício.':'Série salva neste aparelho.');
       restExercise = i.name;
       restEnd = lastOfAll ? 0 : Date.now() + restSeconds(i.interval) * 1000;
       render(); return;

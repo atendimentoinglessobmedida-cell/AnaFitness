@@ -3,7 +3,7 @@ import {commitProduct,productData} from './productStorage';
 import {state,save} from './state';
 import {esc} from './utils';
 import {newExtraId} from './migrations';
-import {planForDay,extraKey,editKey,activePlan,todayPlan} from './planState';
+import {planForDay,extraKey,editKey,activePlan,getSelectedDay,todayPlan} from './planState';
 import {notify} from './feedback';
 
 export const LIBRARY = [
@@ -71,7 +71,7 @@ export const LIBRARY = [
   ["Abdominal bicicleta","Core","Peso corporal","Alterne os lados sem puxar o pescoço.","bicycle crunch"],
 ];
 export const normLibrary=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-export function renderLibrary(v:HTMLElement){
+export function renderLibrary(v:HTMLElement,selectedWorkout=false){
  const catalog=[...LIBRARY.map(x=>[...x]),...productLibrary().map(x=>[x.name,x.muscle,x.equipment,'Exercício próprio',x.video??''])];
  for(const day of activePlan())for(const [name,dose] of day[2])if(!catalog.some(x=>normLibrary(x[0])===normLibrary(name)))catalog.push([name,'Meu plano','Outros',dose]);
  const groups=['Todos',...new Set(catalog.map(x=>x[1]))], equipment=['Todos',...new Set(catalog.map(x=>x[2]))];
@@ -81,7 +81,7 @@ export function renderLibrary(v:HTMLElement){
  const list=v.querySelector<HTMLSelectElement>('#ana-lib-list')!;
  const refresh=()=>{
  const rows=catalog.map((x,i)=>({x,i})).filter(({x})=>(list.value==='todos'||(list.value==='favorites'?productData().favorites:productData().recent).includes(normLibrary(x[0])))&&(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)||normLibrary(x.join(' ')).replace(/ /g,'').includes(t)));
- out.innerHTML='<small>'+rows.length+' exercícios</small>'+rows.map(({x,i})=>'<article class="card" style="padding:10px;margin:6px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>'+esc(x[0])+'</strong><br><small>'+esc(x[1])+' · '+esc(x[2])+'</small><details><summary>Técnica</summary><p>'+esc(x[3])+'</p><a target="_blank" rel="noopener noreferrer" href="'+esc(x[4]||('https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta')))+'">Ver vídeo ↗</a></details></div><button class="button" style="min-width:48px;min-height:48px" aria-label="Adicionar '+esc(x[0])+' ao treino de hoje" data-ana-lib-add="'+i+'">＋</button><button class="button ghost" aria-label="Favorito: '+esc(x[0])+'" aria-pressed="'+productData().favorites.includes(normLibrary(x[0]))+'" data-ana-lib-favorite="'+i+'">♡</button></article>').join('')+(rows.length?'':'<p>Nenhum exercício encontrado.</p>');
+ out.innerHTML='<small>'+rows.length+' exercícios</small>'+rows.map(({x,i})=>'<article class="card" style="padding:10px;margin:6px 0;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><strong>'+esc(x[0])+'</strong><br><small>'+esc(x[1])+' · '+esc(x[2])+'</small><details><summary>Técnica</summary><p>'+esc(x[3])+'</p><a target="_blank" rel="noopener noreferrer" href="'+esc((x[4]?.startsWith('https://')?x[4]:('https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta'))))+'">Ver vídeo ↗</a></details></div><button class="button" style="min-width:48px;min-height:48px" aria-label="Adicionar '+esc(x[0])+' ao treino selecionado" data-ana-lib-add="'+i+'">＋</button><button class="button ghost" aria-label="Favorito: '+esc(x[0])+'" aria-pressed="'+productData().favorites.includes(normLibrary(x[0]))+'" data-ana-lib-favorite="'+i+'">♡</button></article>').join('')+(rows.length?'':'<p>Nenhum exercício encontrado.</p>');
  };
  list.addEventListener('change',refresh);
  v.querySelector<HTMLFormElement>('#ana-custom')?.addEventListener('submit',event=>{
@@ -91,7 +91,7 @@ export function renderLibrary(v:HTMLElement){
   if(!name||!muscle||!equipment){notify('Preencha nome, grupo e equipamento.');return;}
   const message=addCustomExercise(name,muscle,equipment,video);
   notify(message);
-  if(message==='Exercício criado.')renderLibrary(v);
+  if(message==='Exercício criado.')renderLibrary(v,selectedWorkout);
  });
  q.addEventListener('input',refresh);g.addEventListener('change',refresh);e.addEventListener('change',refresh);
  out.addEventListener('click',event=>{
@@ -105,7 +105,7 @@ export function renderLibrary(v:HTMLElement){
   return;
  }
  const x=catalog[Number(button.dataset.anaLibAdd)];if(!x)return;
- const di=todayPlan();if(di===null){notify('O plano terminou ou ainda não começou. Consulte Semana ou registre uma atividade avulsa.');return;}
+ const di=selectedWorkout?getSelectedDay():todayPlan();if(di===null){notify('O plano terminou ou ainda não começou. Consulte Semana ou registre uma atividade avulsa.');return;}
  const rows=planForDay(di);
  if(rows.some((row,i)=>normLibrary(state.exerciseEdits[editKey(di,i)]?.name||row[0])===normLibrary(x[0]))){notify('Este exercício já está no treino de hoje.');return;}
  (state.extraExercises[extraKey(di)] ||= []).push([x[0],x[1]==='Cardio'?'15 min':'3 × 12',newExtraId()]);
