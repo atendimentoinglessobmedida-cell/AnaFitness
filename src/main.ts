@@ -1,3 +1,7 @@
+import { save } from './state';
+import { weeks } from './data/plano';
+import { newExtraId } from './migrations';
+import { planForDay, editKey } from './planState';
 import { renderVideoaulas } from './views/videoaulas';
 import { renderLipedema } from './views/lipedema';
 import { renderInicio } from './views/inicio';
@@ -30,6 +34,7 @@ const tabs = [
   ['videoaulas', '▶ Videoaulas'],
   ['conquistas', '🏆 Conquistas'],
   ['plano', 'Meu Treino'],
+  ['biblioteca', 'Biblioteca de exercícios'],
   ['lipedema', '💜 Lipedema'],
   ['novembro', 'Novembro 2026'],
   ['ciclo', 'Plano Dez–Fev'],
@@ -64,7 +69,8 @@ function render() {
 
 
 
-  if (state.tab === 'plano') renderPlano(v!);
+  if (state.tab === 'plano') { renderPlano(v!); v.insertAdjacentHTML('afterbegin','<button class="button ghost" data-tab="biblioteca" style="width:100%;margin-bottom:8px">＋ Buscar exercício na biblioteca</button>'); }
+  if (state.tab === 'biblioteca') renderLibrary(v);
   if (state.tab === 'novembro') renderNovembro(v!);
   if (state.tab === 'ciclo') renderCiclo(v!);
   if (state.tab === 'hoje') renderHoje(v!);
@@ -118,6 +124,96 @@ function render() {
   if (state.tab === 'perfil') renderPerfil(v!);
 
 }
+
+const LIBRARY = [
+  ['Supino máquina','Peito','Máquina','Ajuste o banco; mantenha ombros estáveis e empurre sem travar os cotovelos.'],
+  ['Crucifixo halteres','Peito','Halteres','Abra os braços de modo controlado e mantenha leve flexão dos cotovelos.'],
+  ['Puxada alta','Costas','Máquina','Puxe em direção ao peito sem balançar o tronco.'],
+  ['Remada sentada','Costas','Máquina','Mantenha coluna neutra e aproxime os cotovelos do tronco.'],
+  ['Remada com halteres','Costas','Halteres','Apoie o tronco e puxe o cotovelo para trás.'],
+  ['Elevação lateral','Ombros','Halteres','Eleve os braços sem impulso, respeitando amplitude confortável.'],
+  ['Desenvolvimento ombros','Ombros','Halteres','Empurre acima da cabeça sem arquear excessivamente as costas.'],
+  ['Rosca bíceps','Bíceps','Halteres','Mantenha cotovelos próximos ao tronco e evite balanço.'],
+  ['Rosca Scott','Bíceps','Máquina','Mantenha os braços apoiados e controle a descida.'],
+  ['Tríceps polia','Tríceps','Máquina','Estabilize os cotovelos e estenda os braços.'],
+  ['Coice tríceps polia','Tríceps','Máquina','Mantenha o braço superior imóvel e estenda o cotovelo.'],
+  ['Agachamento leve','Pernas','Peso corporal','Desça em amplitude confortável com joelhos acompanhando os pés.'],
+  ['Leg press','Pernas','Máquina','Mantenha quadril apoiado e evite travar os joelhos.'],
+  ['Flexora sentada','Posteriores','Máquina','Flexione os joelhos lentamente, sem levantar o quadril.'],
+  ['Extensora','Quadríceps','Máquina','Estenda os joelhos de forma controlada, sem trancos.'],
+  ['Panturrilha','Panturrilhas','Máquina','Suba e desça com controle, sem impulsos.'],
+  ['Ponte de glúteos','Glúteos','Peso corporal','Eleve o quadril contraindo glúteos, sem hiperestender a lombar.'],
+  ['Prancha abdominal','Core','Peso corporal','Mantenha abdômen ativo e quadril alinhado.'],
+  ['Bird dog','Core','Peso corporal','Estenda braço e perna opostos sem rodar a bacia.'],
+  ['Abdominal máquina','Core','Máquina','Flexione o tronco de forma controlada, sem puxar com os braços.'],
+  ['Abdominal invertido','Core','Peso corporal','Eleve a bacia lentamente, sem balanço.'],
+  ['Corrida contínua confortável','Cardio','Esteira','Mantenha intensidade que permita conversar; reduza se houver fadiga.'],
+  ["Face pull na polia","Ombros","Polia","Puxe a corda em direção ao rosto, sem arquear a lombar.","facepull deltoide posterior"],
+  ["Supino reto com barra","Peito","Barra","Controle a descida.","bench press"],
+  ["Supino inclinado com halteres","Peito","Halteres","Mantenha os ombros estáveis.","supino inclinado"],
+  ["Fly máquina","Peito","Máquina","Controle a amplitude.","voador peck deck crucifixo"],
+  ["Remada curvada","Costas","Barra","Mantenha coluna neutra.","remada barra"],
+  ["Remada unilateral","Costas","Halteres","Apoie o tronco.","serrote"],
+  ["Pullover","Costas","Halteres","Controle a amplitude.","pulôver"],
+  ["Remada alta","Ombros","Barra","Use amplitude confortável.","upright row"],
+  ["Crucifixo inverso","Ombros","Máquina","Controle o movimento.","voador inverso dorsal"],
+  ["Elevação frontal","Ombros","Halteres","Evite balanço.","front raise"],
+  ["Rosca martelo","Bíceps","Halteres","Mantenha punhos neutros.","hammer curl"],
+  ["Rosca direta","Bíceps","Barra","Evite balanço.","bíceps curl"],
+  ["Rosca alternada","Bíceps","Halteres","Alterne os braços.","curl"],
+  ["Tríceps francês","Tríceps","Halteres","Controle a flexão do cotovelo.","frances"],
+  ["Tríceps testa","Tríceps","Barra","Mantenha cotovelos estáveis.","skull crusher"],
+  ["Tríceps corda","Tríceps","Polia","Estenda os cotovelos.","pushdown"],
+  ["Agachamento sumô","Pernas","Halteres","Mantenha joelhos alinhados.","sumo"],
+  ["Agachamento Smith","Pernas","Máquina","Ajuste a posição dos pés.","smith"],
+  ["Stiff","Posteriores","Barra","Faça a dobradiça do quadril.","terra romeno rdl"],
+  ["Flexora deitada","Posteriores","Máquina","Controle a flexão dos joelhos.","mesa flexora"],
+  ["Abdutora","Glúteos","Máquina","Controle a abertura das pernas.","abdução"],
+  ["Adutora","Pernas","Máquina","Controle o fechamento das pernas.","adução"],
+  ["Abdução na polia","Glúteos","Polia","Mantenha a pelve estável.","abdutor cabo"],
+  ["Glúteo na máquina","Glúteos","Máquina","Evite arquear a lombar.","coice"],
+  ["Hip thrust","Glúteos","Máquina","Eleve o quadril com controle.","elevação pélvica"],
+  ["Afundo","Pernas","Halteres","Mantenha equilíbrio e alinhamento.","passada lunge"],
+  ["Step-up","Pernas","Peso corporal","Suba em apoio firme.","degrau"],
+  ["Abdominal nas paralelas","Core","Peso corporal","Eleve os joelhos sem balanço.","paralela"],
+  ["Abdominal curto","Core","Peso corporal","Flexione o tronco suavemente.","crunch"],
+  ["Dead bug","Core","Peso corporal","Mantenha lombar estável.","inseto morto"],
+  ["Pallof press","Core","Polia","Resista à rotação do tronco.","anti rotação"],
+  ["Prancha lateral","Core","Peso corporal","Mantenha quadril alinhado.","side plank"],
+  ["Bicicleta ergométrica","Cardio","Bicicleta","Ajuste banco e resistência.","bike"],
+  ["Caminhada inclinada","Cardio","Esteira","Ajuste inclinação ao esforço.","caminhada esteira"],
+  ["Elíptico","Cardio","Máquina","Mantenha ritmo confortável.","transport"],
+  ["Corrida intervalada","Cardio","Esteira","Alterne esforço e recuperação.","hiit tiros"],
+  ["Supino com halteres","Peito","Halteres","Controle a descida.","supino halteres"],
+  ["Puxada neutra","Costas","Polia","Puxe sem balanço.","pulldown"],
+  ["Panturrilha sentada","Panturrilhas","Máquina","Controle a amplitude.","gêmeos"],
+  ["Abdominal bicicleta","Core","Peso corporal","Alterne os lados sem puxar o pescoço.","bicycle crunch"],
+];
+const normLibrary=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function renderLibrary(v:HTMLElement){
+ const groups=['Todos',...new Set(LIBRARY.map(x=>x[1]))], equipment=['Todos',...new Set(LIBRARY.map(x=>x[2]))];
+ const opts=(a:string[])=>a.map(x=>'<option>'+esc(x)+'</option>').join('');
+ v.innerHTML='<section class="card"><h2>Biblioteca de exercícios</h2><p>Busque por nome, músculo ou equipamento e adicione ao treino de hoje.</p><label>Buscar<input id="ana-lib-query" type="search" placeholder="Ex.: face pull, glúteos, polia"></label><label>Grupo muscular<select id="ana-lib-group">'+opts(groups)+'</select></label><label>Equipamento<select id="ana-lib-equipment">'+opts(equipment)+'</select></label></section><div id="ana-lib-results" aria-live="polite"></div>';
+ const q=v.querySelector<HTMLInputElement>('#ana-lib-query')!,g=v.querySelector<HTMLSelectElement>('#ana-lib-group')!,e=v.querySelector<HTMLSelectElement>('#ana-lib-equipment')!,out=v.querySelector<HTMLElement>('#ana-lib-results')!;
+ const refresh=()=>{
+ const rows=LIBRARY.map((x,i)=>({x,i})).filter(({x})=>(g.value==='Todos'||x[1]===g.value)&&(e.value==='Todos'||x[2]===e.value)&&normLibrary(q.value).split(' ').every(t=>normLibrary(x.join(' ')).includes(t)));
+ out.innerHTML='<p>'+rows.length+' exercícios encontrados</p>'+rows.map(({x,i})=>'<article class="card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+' · '+esc(x[2])+'</p><p>'+esc(x[3])+'</p><p><a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query='+encodeURIComponent(x[0]+' execução correta exercício')+'">Vídeos de execução ↗</a></p><button class="button" data-ana-lib-add="'+i+'">＋ Adicionar ao treino de hoje</button></article>').join('')+(rows.length?'':'<p>Nenhum resultado. Tente outro nome ou limpe os filtros.</p>');
+ };
+ q.addEventListener('input',refresh);g.addEventListener('change',refresh);e.addEventListener('change',refresh);
+ out.addEventListener('click',event=>{
+ const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-ana-lib-add]'):null;if(!button)return;
+ const x=LIBRARY[Number(button.dataset.anaLibAdd)];if(!x)return;
+ const now=new Date(),di=(now.getDay()+6)%7;const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-di);const key=[mon.getFullYear(),String(mon.getMonth()+1).padStart(2,'0'),String(mon.getDate()).padStart(2,'0')].join('-');
+ const idx=weeks.indexOf(key);if(idx<0){alert('Hoje está fora do período do plano disponível.');return;}
+ shiftWeek(idx-weeks.indexOf(weekKey()));selectDay(di);
+ const rows=planForDay(di);
+ if(rows.some((row,i)=>normLibrary(state.exerciseEdits[editKey(di,i)]?.name||row[0])===normLibrary(x[0]))){alert('Este exercício já está no treino de hoje.');return;}
+ (state.extraExercises[extraKey(di)] ||= []).push([x[0],x[1]==='Cardio'?'15 min':'3 × 12',newExtraId()]);
+ state.tab='plano';save();render();window.scrollTo(0,0);
+ });
+ refresh();
+}
+
 registerHoje(render);
 registerEvolucao(render);
 registerMover(render);
