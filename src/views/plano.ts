@@ -91,7 +91,7 @@ export function renderPlano(v: HTMLElement) {
           <label>Séries, repetições ou duração<input name="dose" required placeholder="3 × 12 ou 10 minutos"></label>
           <button class="button" type="submit">Adicionar ao treino de ${esc(day)}</button>
         </form>
-        <p><button class="button ghost" data-tab="treinos">Registrar atividade e consultar histórico</button></p>
+        <p><button class="button ghost" data-tab="treinos">Registrar atividade e consultar histórico</button> <button class="button" data-tab="corrida">Registrar corrida com foto e vídeo</button></p>
       </details>
       <details class="plan-tips"><summary>Treine sem dor e respeite a recuperação · ver mais</summary><p>Aqueça por 3–5 minutos. Prefira cargas que deixem 2–3 repetições em reserva.</p><p>Com lipedema e dor/inchaço, reduza intensidade ou interrompa se os sintomas piorarem. Evite movimentos que provoquem dor cervical. Ajuste o plano com o profissional responsável.</p><p>O plano oferece atividades nos sete dias, mas a meta habitual é seis sessões e um dia de descanso escolhido conforme recuperação. O descanso não deve ser compensado com excesso de exercício.</p></details>`;
   }
