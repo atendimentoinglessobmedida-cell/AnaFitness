@@ -19,11 +19,13 @@ function shiftDate(start: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-const formatDate = (date: string) => date.split('-').reverse().join('/');
+const formatDate = (date: string) => esc(date.split('-').reverse().join('/'));
 const formatNumber = (value: number) => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 export function renderDesafioPeso(view: HTMLElement) {
-  const start = state.weightChallenge?.start;
+  const savedStart = state.weightChallenge?.start;
+  const start = typeof savedStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(savedStart) &&
+    Number.isFinite(Date.parse(savedStart + 'T12:00:00Z')) ? savedStart : undefined;
   view.innerHTML = `
     <section class="card">
       <h2>Desafio de perda de peso</h2>
