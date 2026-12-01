@@ -9,7 +9,7 @@ export function renderInicio(view: HTMLElement) {
   const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(new Date());
   const runs = state.workouts.filter(workout => workout.name === 'Corrida').length;
   const shortcuts = [
-    ['desafio10k', '🏃 Corrida', 'Desafio 10 km'],
+    ['desafio-peso', 'Desafio de perda de peso', 'Peso e cintura em quatro semanas'],
     ['evolucao', '📈 Evolução', 'Resultados e histórico'],
     ['saude', '♡ Saúde', 'Indicadores e medidas'],
     ['videoaulas', '▶ Videoaulas', 'Execução e mobilidade'],

@@ -1,5 +1,5 @@
 import { renderHistorico } from './views/historico';
-import { renderDesafio } from './views/desafio';
+import { renderDesafioPeso } from './views/desafioPeso';
 import { renderAgenda } from './views/agenda';
 import {productData} from './productStorage';
 import {renderProduct,initProductCloud} from './productView';
@@ -39,7 +39,7 @@ let libraryFromWorkout=false;
 state.healthMetrics ||= [];
 const tabs = [
   ['inicio', 'Início'],
-  ['desafio10k', 'Desafio 10 km'],
+  ['desafio-peso', 'Desafio de perda de peso'],
   ['agenda', 'Agenda integrada'],
   ['historico', 'Histórico de atividades e corridas'],
   ['treinos', '＋ Atividade'],
@@ -71,7 +71,7 @@ function render() {
   v.classList.toggle('ana-focus-view',focusedToday);
   if (state.tab === 'mais') {
     const groups = [
-      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','produto','desafio10k','agenda','historico']],
+      ['Treino e atividades', ['inicio','treinos','biblioteca','novembro','ciclo','conquistas','produto','desafio-peso','agenda','historico']],
       ['Vídeos e áudio', ['videoaulas','complementares','videoaulas-antigas','videos','spotify']],
       ['Bem-estar e conta', ['lipedema','alimentacao','perfil','consciencia']],
     ] as const;
@@ -97,7 +97,7 @@ function render() {
   if (state.tab === 'conquistas') v.innerHTML = productData().gamification?rewards46():'<section class="card"><p>Motivação desativada.</p><button data-tab="produto" class="button">Abrir preferências</button></section>';
   if (state.tab === 'lipedema') renderLipedema(v!);
   if (state.tab === 'inicio') renderInicio(v);
-  if (state.tab === 'desafio10k') renderDesafio(v);
+  if (state.tab === 'desafio-peso') renderDesafioPeso(v);
   if (state.tab === 'agenda') renderAgenda(v);
   if (state.tab === 'historico') renderHistorico(v);
 
