@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {STORAGE_KEY, backup, loadStoredState, saveStoredState} from '../src/backup';
+import {STORAGE_KEY, backup, loadStoredState, parseImportedBackup, saveStoredState} from '../src/backup';
 import {syncAction} from '../src/syncDecision';
 import {weeks} from '../src/data/plano';
 
@@ -43,4 +43,11 @@ test('sincronização distingue conflito de envio seguro',()=>{
   assert.equal(syncAction('anterior',false,'novo'),'pull');
   assert.equal(syncAction('atual',true,'atual'),'push');
   assert.equal(syncAction('atual',false,'atual'),'keep');
+});
+
+test('a validação da importação usa a mesma estrutura do armazenamento', () => {
+  const valid = {profile:{name:'Pessoa fictícia'},workouts:[],measurements:[],meals:[],notes:[],plan:[],weekChecks:{}};
+  assert.deepEqual(parseImportedBackup(JSON.stringify(valid)), valid);
+  assert.throws(() => parseImportedBackup(JSON.stringify({...valid, loadLog:{}})), /inválido/);
+  assert.throws(() => parseImportedBackup(JSON.stringify({...valid, anaPreviousWeekBackup:[]})), /inválido/);
 });

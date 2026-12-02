@@ -3,11 +3,16 @@ const prefix = STORAGE_KEY + '-backup-';
 const exportKey = STORAGE_KEY + '-last-export';
 const stamp = () => { const d = new Date(); return String(d.getFullYear()) + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0'); };
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-export function validateState(v: unknown): v is Record<string, unknown> {
+export function validateState(v: unknown): v is Record<string, unknown> & {profile: Record<string, unknown> & {name: string}} {
  return obj(v) && obj(v.profile) && typeof v.profile.name === 'string' &&
  ['workouts','measurements','meals','notes','plan'].every(k=>Array.isArray(v[k])) &&
  obj(v.weekChecks) && ['exerciseEdits','extraExercises','weekRestDays','anaPreviousWeekBackup'].every(k=>v[k]===undefined||obj(v[k])) &&
  ['healthMetrics','lipedemaLogs','loadLog'].every(k=>v[k]===undefined||Array.isArray(v[k]));
+}
+export function parseImportedBackup(text: string) {
+ const data: unknown = JSON.parse(text);
+ if(!validateState(data))throw new Error('Formato de backup AnaFitness inválido.');
+ return data;
 }
 export function loadStoredState() {
  const raw=localStorage.getItem(STORAGE_KEY);
