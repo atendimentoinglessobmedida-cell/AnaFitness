@@ -1,3 +1,4 @@
+import {summarizeEffort} from './effortInput';
 import {historyAdapter} from './historyAdapter';
 import {createProductCloud} from './productCloud';
 import {date} from './utils';
@@ -39,7 +40,7 @@ export function renderProduct(root:HTMLElement,close:()=>void) {
     const match=sets.filter(s=>s.exerciseId===item.exerciseId&&s.day===item.day);
     const log=(state.loadLog??[]).find(log=>log.week===week&&log.key===week+':'+item.day+':'+item.exerciseId);
     if(match.some(s=>s.reps===null||s.load!==item.load)||item.load===null)continue;
-    const candidate={completed:match.length,reps:Math.min(...match.map(s=>s.reps!)),load:item.load,feeling:log?.fb};
+    const candidate={completed:match.length,reps:Math.min(...match.map(s=>s.reps!)),load:item.load,feeling:log?.fb,...summarizeEffort(match)};
     const previous=evidence[item.exerciseId];
     if(previous&&previous.feeling!=='dor'&&candidate.feeling!=='dor')evidence[item.exerciseId]={...candidate,feeling:'pesado'};
     else if(previous?.feeling!=='dor')evidence[item.exerciseId]=candidate;
