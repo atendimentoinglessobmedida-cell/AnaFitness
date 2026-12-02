@@ -3,7 +3,7 @@ import {clearSavedWorkoutDraft} from './workoutMetrics';
 import {notify,ask} from './feedback';
 import { refreshExercise, refreshProgress } from './exerciseRender';
 import { state, save, base } from './state';
-import { backup, saveStoredState, exportBackup, confirmBackupExport, exportLocalCopy } from './backup';
+import { backup, saveStoredState, exportBackup, confirmBackupExport, exportLocalCopy, parseImportedBackup } from './backup';
 import { migrateState, newExtraId } from './migrations';
 import type { Activity, Meal, Measurement, HealthNote, HealthMetric, Profile } from './types';
 const formValues = (form: HTMLFormElement): Record<string,string> => Object.fromEntries(Array.from(new FormData(form).entries(), ([key,value])=>[key,String(value)]));
@@ -149,15 +149,7 @@ document.addEventListener('change', async e => {
   try {
     const file = input.files[0];
     if (file.size > 5000000) throw new Error('Arquivo muito grande.');
-    const data = JSON.parse(await file.text());
-    const obj = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v);
-    const arrays = ['workouts','measurements','meals','notes','plan'];
-    const maps = ['weekChecks','exerciseEdits','extraExercises','weekRestDays'];
-    if (!obj(data) || !obj(data.profile) || typeof data.profile.name !== 'string' ||
-        !arrays.every(k => Array.isArray(data[k])) || !obj(data.weekChecks) ||
-        !maps.every(k => data[k] === undefined || obj(data[k])) ||
-        !['healthMetrics','lipedemaLogs'].every(k => data[k] === undefined || Array.isArray(data[k])))
-      throw new Error('Formato de backup AnaFitness inválido.');
+    const data = parseImportedBackup(await file.text());
     if (!await ask('Restaurar o backup de ' + data.profile.name + '? Os dados atuais serão substituídos, com uma cópia de segurança local.')) return;
     const restored = {...structuredClone(base), ...data, tab:'inicio', exerciseEdits:data.exerciseEdits || {}, extraExercises:data.extraExercises || {}, weekRestDays:data.weekRestDays || {}};
     backup('import');
