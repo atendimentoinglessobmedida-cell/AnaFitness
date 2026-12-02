@@ -1,3 +1,4 @@
+import {effortFields,readSetEffort} from '../effortInput';
 import {commitProduct,productData} from '../productStorage';
 import {numberInput,isPersonalRecord} from '../productWeek';
 import {notify} from '../feedback';
@@ -90,7 +91,7 @@ export function renderHoje(v: HTMLElement) {
     ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">✓ Concluí a série ' + next + ' de ' + cur.sets + '</button>'
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
   const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (i.strength ? ' · descanso entre séries: ' + esc(i.interval) : '') + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
-  v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+  v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.strength?effortFields:'') + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
 }
 
 function countSets(key:string,session:Session) {
@@ -133,7 +134,10 @@ export function registerHoje(render: () => void) {
       if(n>sets){notify('As séries deste exercício já foram registradas.');return;}
       const id=i.key+':set:'+n;
       const product=productData();
-      const entry={id,week:weekKey(),day:di,exerciseId:rowId(planForDay(di)[i.ei]),name:i.name,reps,load,number:n,at:new Date().toISOString()};
+      const card=t.closest('section');
+      const effort=card?readSetEffort(card):{};
+      if(!effort)return;
+      const entry={...effort,id,week:weekKey(),day:di,exerciseId:rowId(planForDay(di)[i.ei]),name:i.name,reps,load,number:n,at:new Date().toISOString()};
       if(!commitProduct({...product,series:{...product.series,[id]:entry}}))return;
       sess.sets[i.key]=n;
       let lastOfAll=false;
