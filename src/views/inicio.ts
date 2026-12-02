@@ -19,7 +19,6 @@ export function renderInicio(view: HTMLElement) {
       <p class="ana-home-kicker">Sua jornada fitness</p>
       <h2>Seu treino, <em>seu ritmo.</em></h2>
       <p class="muted">Consulte seu plano e seus registros.</p>
-      <button class="button ana-home-wide" type="button" data-tab="corrida">Registrar corrida</button>
       <section class="ana-home-feature">
         <p class="ana-home-kicker">Treino em destaque · ${esc(weekday)}</p>
         <h3>${esc(workout?.[1] ?? 'Seu plano semanal')}</h3>
@@ -31,7 +30,12 @@ export function renderInicio(view: HTMLElement) {
         </dl>
         <button class="button ana-home-wide ana-home-open" type="button" data-tab="${workout ? 'hoje' : 'plano'}">▶ Abrir meu treino →</button>
       </section>
-      <button class="button ghost ana-home-wide" type="button" data-tab="treinos">＋ Adicionar atividade ao dia</button>
+      <nav class="ana-home-shortcuts" aria-label="Acessos de treino">
+        <button class="card" type="button" data-tab="plano"><strong>Treino semanal</strong></button>
+        <button class="card" type="button" data-tab="cargas"><strong>Histórico de cargas</strong></button>
+      </nav>
+      <button class="button ghost ana-home-wide" type="button" data-tab="corrida">Registrar corrida</button>
+      <button class="button ghost ana-home-wide" type="button" data-tab="treinos">Adicionar atividade</button>
       <div class="ana-home-shortcuts">
         ${shortcuts.map(([tab, title, description]) => `<button class="card" type="button" data-tab="${tab}"><strong>${title}</strong><small>${description}</small></button>`).join('')}
       </div>
