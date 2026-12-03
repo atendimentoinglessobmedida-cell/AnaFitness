@@ -42,7 +42,7 @@ export function renderInicio(view: HTMLElement) {
       </div>
       ${backupPanel()}
     </div>`;
-  v.querySelector('.ana-home-open')?.prepend(createElement(Dumbbell, {'aria-hidden':'true'}));
-  v.querySelector('.ana-home-shortcuts [data-tab="plano"] strong')?.prepend(createElement(CalendarDays, {'aria-hidden':'true'}));
-  v.querySelector('.ana-home-shortcuts [data-tab="cargas"] strong')?.prepend(createElement(History, {'aria-hidden':'true'}));
+  view.querySelector('.ana-home-open')?.prepend(createElement(Dumbbell, {'aria-hidden':'true'}));
+  view.querySelector('.ana-home-shortcuts [data-tab="plano"] strong')?.prepend(createElement(CalendarDays, {'aria-hidden':'true'}));
+  view.querySelector('.ana-home-shortcuts [data-tab="cargas"] strong')?.prepend(createElement(History, {'aria-hidden':'true'}));
 }
