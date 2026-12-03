@@ -1,3 +1,4 @@
+import {Check, createElement, TimerOff} from 'lucide';
 import {effortFields,readSetEffort} from '../effortInput';
 import {commitProduct,productData} from '../productStorage';
 import {numberInput,isPersonalRecord} from '../productWeek';
@@ -88,7 +89,7 @@ export function renderHoje(v: HTMLElement) {
   const why = cur.why ? '<small>💡 ' + esc(cur.why) + '</small>' : '';
   const ctl = cur.strength ? '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0"><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':-' + step + '" aria-label="Diminuir carga">−</button><div style="text-align:center"><div style="font-size:34px;font-weight:700">' + (hasLoad ? esc(cur.load) : '—') + '</div><small>kg · ' + esc(cur.unit.replace(/^kg\s*/i, '')) + '</small><br>' + why + '</div><button class="button ghost" style="font-size:26px;min-width:64px;min-height:56px" data-hoje-load="' + cur.ei + ':' + step + '" aria-label="Aumentar carga">+</button></div>' : '';
   const action = cur.strength
-    ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">✓ Concluí a série ' + next + ' de ' + cur.sets + '</button>'
+    ? '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-set="' + cur.ei + '">Concluí a série ' + next + ' de ' + cur.sets + '</button>'
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
   const records = exerciseEntries(cur.name);
   const history = records.length ? '<details class="exercise-editor"><summary>Histórico do exercício</summary><ul>' +
@@ -96,6 +97,8 @@ export function renderHoje(v: HTMLElement) {
     '</ul></details>' : '';
   const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (i.strength ? ' · descanso entre séries: ' + esc(i.interval) : '') + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
   v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.lastLoad ? '<p class="ana-last-load">Última carga registrada: <strong>' + esc(cur.lastLoad) + '</strong></p>' : '') + history + (cur.strength?effortFields:'') + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + '<div class="ana-workout-actions">' + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button></div> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+  v.querySelector('[data-hoje-set]')?.prepend(createElement(Check, {'aria-hidden':'true'}));
+  v.querySelector('[data-hoje-skiprest]')?.prepend(createElement(TimerOff, {'aria-hidden':'true'}));
 }
 
 function countSets(key:string,session:Session) {
