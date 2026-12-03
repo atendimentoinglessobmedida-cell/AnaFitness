@@ -401,3 +401,41 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
 .ana-home-header ~ .ana-bottom button { display: flex; align-items: center; justify-content: center; background: #f1e8f5; color: #50335f; }
 .ana-home-header ~ .ana-bottom button.active { background: #39234d; color: #fff; }
 .ana-home-header ~ .ana-bottom button span { display: none; }
+
+/* Home: treinos, métricas e atalhos mantêm a paleta da AnaFitness. */
+.ana-home-feature {
+  background: radial-gradient(ellipse at 100% 0%, #70458a 0%, #39234d 66%);
+  border: 1px solid #764d8a;
+  box-shadow: 0 18px 38px #39234d35;
+}
+.ana-home-stats div {
+  min-width: 0;
+  padding: clamp(.55rem, 2.5vw, .85rem);
+  border: 1px solid #f0e1f548;
+  border-radius: .9rem;
+  background: #f0e1f514;
+}
+.ana-home-stats dt { line-height: 1.3; overflow-wrap: anywhere; }
+.ana-home-stats dd { font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ana-home-feature .ana-home-open {
+  border-radius: .9rem;
+  box-shadow: inset 0 -2px #39234d26;
+}
+.ana-home-shortcuts button {
+  border-radius: 1rem;
+  padding: clamp(.75rem, 3vw, 1.25rem);
+}
+.ana-home :is(button, summary, a):focus-visible {
+  outline: 3px solid #8949a3;
+  outline-offset: 3px;
+}
+.ana-home-feature .ana-home-open:focus-visible { outline-color: #f4deff; }
+@media (prefers-color-scheme: dark) {
+  .ana-home :is(button, summary, a):focus-visible { outline-color: #e6baf7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ana-home *, .ana-home *::before, .ana-home *::after {
+    animation: none;
+    transition: none;
+  }
+}
