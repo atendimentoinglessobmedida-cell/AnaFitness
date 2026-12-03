@@ -5,7 +5,7 @@ import { esc } from '../utils';
 import { weeklyPlan, phases, referenceLoads, weekGoals } from '../data/plano';
 import { suggestedLoad } from '../progression';
 import { moverHTML } from './mover';
-import { weekIndex, selectedPlanDay, weekKey, datesForWeek, defaultRest, restSetting, goalPct, isDeload, goalLoad, activePlan, editKey, planForDay, previousExercise } from '../planState';
+import { weekIndex, selectedPlanDay, weekKey, datesForWeek, defaultRest, restSetting, goalPct, isDeload, goalLoad, activePlan, editKey, planForDay, previousExercise, exerciseEntries } from '../planState';
 const PELOTON_WEEKLY = [
   [['Bike Indoor · Low Impact Ride 20–30 min','https://www.onepeloton.com/classes/cycling'],['Core · 10 min Andy Speer','https://www.onepeloton.com/app']],
   [['Corrida HIIT · tiros curtos 20–25 min','https://www.onepeloton.com/classes/running'],['Yoga · 10 min Focus Flow Hips','https://www.onepeloton.com/classes/yoga-for-cross-training']],
@@ -66,10 +66,13 @@ export function renderPlano(v: HTMLElement) {
         name = edit.name || name;
         dose = ownEdit?.dose || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
         const progression=weekKey()>='2026-11-30'&&weekKey()<='2027-02-22'&&!isDeload()&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
+        const history=exerciseEntries(name);
         const nextReps=String(Math.min(15,Number(prior?.reps||12)+1));
         return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong>${strength?'':`<small>${esc(dose)}</small>`}<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc(edit.sets || (String(dose).match(/^(\d+)\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc(edit.reps || (String(dose).match(/^[0-9]+\s*[×x]\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${sug ? ' (sugerida)' : (!hasSavedLoad && load !== '' ? (weekIndex>0&&goalPct()!==1 ? ' (meta da semana)' : ' (referência)') : '')}</span>${strength?`<span class="tag">Descanso entre séries: ${esc(interval)}</span>`:''}${weekIndex>0&&reference&&goalPct()!==1?`<span class="tag">Meta: ${goalLoad(reference[0])} kg</span>`:''}</span></span></label>
          ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: manter as repetições e a carga tolerada.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" inputmode="numeric" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" inputmode="numeric" value="${nextReps}" required></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
-        <details class="exercise-editor"><summary>✎ Editar carga, séries e descanso</summary>
+        ${prior?.load?`<p class="ana-last-load">Última carga registrada: <strong>${esc(prior.load)} ${esc(prior.loadUnit||'kg')}</strong></p>`:''}
+        ${history.length?`<details class="exercise-editor"><summary>Histórico do exercício</summary><ul>${history.map(({week,entry})=>`<li>Semana de ${esc(week)} · ${esc(entry.load)} ${esc(entry.loadUnit||'kg')}${entry.sets&&entry.reps?` · ${esc(entry.sets)} × ${esc(entry.reps)}`:''}</li>`).join('')}</ul></details>`:''}
+        <details class="exercise-editor"${strength?' open':''}><summary>Editar carga, séries e descanso</summary>
           <form data-exercise-edit="${editKey(di,ei)}">
             <label>Nome<input name="name" value="${esc(name)}" required></label>
             <div class="edit-fields">

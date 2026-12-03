@@ -21,7 +21,7 @@ export function refreshExercise(form: HTMLFormElement) {
  const replacement = forms(fresh).find(f=>f.dataset.exerciseEdit===editKey && f.dataset.exerciseEdit!==undefined)?.closest<HTMLElement>('.plan-exercise');
  if (!replacement) return;
  for(const d of replacement.querySelectorAll<HTMLDetailsElement>('details')) {
-   d.open = open.find(o=>o.label===d.querySelector('summary')?.textContent)?.open ?? false;
+   d.open = open.find(o=>o.label===d.querySelector('summary')?.textContent)?.open ?? d.open;
  }
  article.replaceWith(replacement);
  const targetForm = forms(replacement).find(f=>key(f)===oldKey) ?? forms(replacement).find(f=>f.dataset.exerciseEdit===editKey);
