@@ -452,3 +452,9 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
   .ana-home-feature .ana-home-open { transition: background-color .18s ease, transform .18s ease; }
   .ana-home-feature .ana-home-open:hover { background: #f1d5fc; transform: translateY(-2px); }
 }
+
+
+.ana-rest-action { display:flex; align-items:center; gap:12px; margin:8px 0; }
+.ana-rest-action button, .exercise-editor button, .exercise-editor input { min-height:44px; }
+.ana-rest-action output { font-variant-numeric:tabular-nums; font-weight:700; }
+.ana-last-load { margin:8px 0; }

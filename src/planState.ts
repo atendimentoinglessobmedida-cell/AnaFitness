@@ -68,6 +68,13 @@ export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
 export const editKey =(di:number,ei:number)=>stableKey(weekKey(),di,planForDay(di)[ei]);
 export const extraKey =(di:number)=>weekIndex===0?String(di):weekKey()+':'+di;
 const normalizedExercise=(n:unknown)=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+export function exerciseEntries(name: string) {
+ const norm = normalizedExercise(name);
+ return Object.entries(state.exerciseEdits || {}).flatMap(([key, entry]) => {
+  if (!entry || normalizedExercise(entry.name) !== norm || !entry.load?.trim()) return [];
+  return [{week: /^\d{4}-/.test(key) ? key.slice(0, 10) : weeks[0], entry}];
+ }).sort((a, b) => b.week.localeCompare(a.week));
+}
 export function previousExercise(name: string){
  if(weekIndex===0)return undefined;
  const norm=normalizedExercise(name);
