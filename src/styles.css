@@ -439,3 +439,16 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
     transition: none;
   }
 }
+
+.ana-home-header .brand {
+  max-width: 760px;
+  gap: 14px;
+  padding-block: clamp(12px, 3vw, 22px);
+}
+.ana-home-header .brand h1 { font-size: clamp(24px, 5vw, 32px); letter-spacing: -.035em; }
+.ana-home-header .brand p { font-size: 14px; line-height: 1.4; padding-top: 2px; }
+.ana-home-header .brand .avatar { border: 1px solid #f0e1f555; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ana-home-feature .ana-home-open { transition: background-color .18s ease, transform .18s ease; }
+  .ana-home-feature .ana-home-open:hover { background: #f1d5fc; transform: translateY(-2px); }
+}
