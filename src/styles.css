@@ -454,7 +454,7 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
 }
 
 
-.ana-rest-action { display:flex; align-items:center; gap:12px; margin:8px 0; }
-.ana-rest-action button, .exercise-editor button, .exercise-editor input { min-height:44px; }
-.ana-rest-action output { font-variant-numeric:tabular-nums; font-weight:700; }
+.ana-workout-actions button, .exercise-editor button, .exercise-editor input { min-height:44px; }
 .ana-last-load { margin:8px 0; }
+.ana-workout-actions { display:grid; gap:8px; margin-block:12px; }
+.ana-workout-actions p { margin:0; font-variant-numeric:tabular-nums; }

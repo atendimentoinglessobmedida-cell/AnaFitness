@@ -1,4 +1,3 @@
-import {bindExerciseRest} from './exerciseRest';
 import { renderHistorico } from './views/historico';
 import { renderDesafioPeso } from './views/desafioPeso';
 import { renderAgenda } from './views/agenda';
@@ -179,5 +178,3 @@ if (location.hash === '#corrida' && state.tab !== 'corrida') openRunLink();
 else render();
 initSync();
 initProductCloud();
-
-bindExerciseRest();
