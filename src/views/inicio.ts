@@ -1,3 +1,4 @@
+import {CalendarDays, createElement, Dumbbell, History} from 'lucide';
 import { activePlan, planForDay, todayPlan } from '../planState';
 import { state } from '../state';
 import { esc } from '../utils';
@@ -28,7 +29,7 @@ export function renderInicio(view: HTMLElement) {
           <div><dt>Medições</dt><dd>${state.measurements.length}</dd></div>
           <div><dt>Corridas</dt><dd>${runs}</dd></div>
         </dl>
-        <button class="button ana-home-wide ana-home-open" type="button" data-tab="${workout ? 'hoje' : 'plano'}">▶ Abrir meu treino →</button>
+        <button class="button ana-home-wide ana-home-open" type="button" data-tab="${workout ? 'hoje' : 'plano'}">Abrir meu treino →</button>
       </section>
       <nav class="ana-home-shortcuts" aria-label="Acessos de treino">
         <button class="card" type="button" data-tab="plano"><strong>Treino semanal</strong></button>
@@ -41,4 +42,7 @@ export function renderInicio(view: HTMLElement) {
       </div>
       ${backupPanel()}
     </div>`;
+  v.querySelector('.ana-home-open')?.prepend(createElement(Dumbbell, {'aria-hidden':'true'}));
+  v.querySelector('.ana-home-shortcuts [data-tab="plano"] strong')?.prepend(createElement(CalendarDays, {'aria-hidden':'true'}));
+  v.querySelector('.ana-home-shortcuts [data-tab="cargas"] strong')?.prepend(createElement(History, {'aria-hidden':'true'}));
 }

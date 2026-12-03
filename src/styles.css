@@ -458,3 +458,5 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
 .ana-last-load { margin:8px 0; }
 .ana-workout-actions { display:grid; gap:8px; margin-block:12px; }
 .ana-workout-actions p { margin:0; font-variant-numeric:tabular-nums; }
+
+.ana-home-open svg,.ana-home-shortcuts svg,[data-hoje-set] svg,[data-hoje-skiprest] svg{display:inline-block;width:1.15em;height:1.15em;margin-inline-end:.4em;vertical-align:text-bottom;stroke-width:2}
