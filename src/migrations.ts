@@ -1,4 +1,5 @@
 import { weeklyPlan, originalAnaPlan, weeks, weekGoals, type PlanDay } from './data/plano';
+import {PLANO_ANA_2026_12_14} from './data/planoDec14';
 export const SCHEMA_VERSION = 2;
 const firstWeek = weeks[0];
 type Row = readonly (string | undefined)[];
@@ -7,6 +8,7 @@ export const exerciseId = (name: string) => encodeURIComponent(name.normalize('N
 export const rowId = (row: Row) => row[2] || 'plan-' + exerciseId(row[0] ?? '');
 export const stableKey = (week: string, day: number, row: Row) => week+':'+day+':'+rowId(row);
 export function planForWeek(index: number): PlanDay[] {
+ if(weeks[index]==='2026-12-14')return structuredClone(PLANO_ANA_2026_12_14);
  return index===0?weeklyPlan:weeklyPlan.map((d,i): PlanDay=>{
  const source=i===4?weeklyPlan[0]:d;
  const items=source[2].filter(x=>!x[0].includes('alternativa opcional')).map(x=>[...x]);

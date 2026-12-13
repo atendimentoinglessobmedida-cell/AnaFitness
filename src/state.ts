@@ -2,6 +2,9 @@ import {notify} from './feedback';
 import { backup, loadStoredState, saveStoredState, exportOriginalData } from './backup';
 import { migrateState, SCHEMA_VERSION } from './migrations';
 import type { AppState } from './types';
+import {weeks} from './data/plano';
+import {planForWeek} from './migrations';
+import {makeRow} from './productWeek';
 export const base: AppState = {
   profile: {
     name: 'Ana Tassi',
@@ -51,6 +54,26 @@ state.settings ||= {};
 if(state.schemaVersion!==SCHEMA_VERSION){
  try { backup('migration'); const migrated=migrateState(state); saveStoredState(migrated); state=migrated as AppState; }
  catch(error){stopUnsafeOperation(error);}
+}
+// Replanejamento solicitado para 14–20/12. O histórico anterior é guardado e
+// nenhuma semana já iniciada é sobrescrita. As cargas continuam vindo dos
+// registros locais através dos nomes estáveis dos exercícios.
+if(!state.anaDec14LongPlanApplied){
+ const target='2026-12-14';
+ const started=Object.keys(state.weekChecks).some(key=>key.startsWith(target+':'))||
+  Object.keys(state.exerciseEdits).some(key=>key.startsWith(target+':'))||
+  Object.values(state.productV2?.series??{}).some(set=>set.week===target);
+ if(!started){
+  const index=weeks.indexOf(target),rows=planForWeek(index).map(day=>day[2]);
+  if(state.productV2?.plans[target]){
+   const previous=structuredClone(state.productV2.plans[target]);
+   (state.productV2.planHistory??={})[target]=[...(state.productV2.planHistory?.[target]??[]),previous];
+   state.productV2.plans[target]=rows.map((day,di)=>day.map((row,ri)=>
+    makeRow(row[0],row,[],'ana-dec14-'+di+'-'+ri,null)));
+  }
+ }
+ state.anaDec14LongPlanApplied=true;
+ try { backup('migration'); saveStoredState(state); } catch(error) { stopUnsafeOperation(error); }
 }
 export const saveListeners: (() => void)[] = [];
 export const save = () => {
