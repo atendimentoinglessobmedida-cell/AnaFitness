@@ -32,6 +32,11 @@ test('avançar semana preserva limites e cardio histórico tem início configur�
   assert.equal(plan.getSelectedDay(),0);
   assert.equal(plan.activePlan().slice(5).flatMap(d=>d[2]).filter(x=>x[0]==='Esteira — caminhada inclinada').length,1);
   assert.equal(plan.activePlan(weeks[3]).slice(5).flatMap(d=>d[2]).some(x=>x[0]==='Esteira — caminhada inclinada'),false);
+  plan.shiftWeek(3);
+  assert.equal(plan.weekKey(),'2026-12-14');
+  assert.equal(plan.activePlan().slice(5).flatMap(d=>d[2]).some(x=>x[0]==='Esteira — caminhada inclinada'),false);
+  assert.ok(plan.activePlan()[5][2].some(x=>x[0]==='Bicicleta ou elíptico — cardio'));
+  assert.ok(plan.activePlan()[6][2].every(x=>/opcional/i.test(x[0]+' '+x[1])));
   plan.shiftWeek(99);
   assert.equal(plan.weekKey(),weeks.at(-1));
   assert.equal(plan.planHasEnded(new Date(2027,1,28,12)),false);
