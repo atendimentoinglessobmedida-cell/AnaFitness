@@ -37,7 +37,7 @@ export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
   p[b][1]=ta[0];p[b][2]=ta[1];p[b][3]=ta[2];
  }
  // Recurring weekend cardio from 28 November; keep historical weeks unchanged.
- if(weekKey()>=cardioStart){
+ if(weekKey()>=cardioStart&&weekKey()!=='2026-12-14'){
   const rest=Number.isInteger(state.weekRestDays[weekKey()])?state.weekRestDays[weekKey()]:defaultRest();
   const target=rest===5?6:5;
   const other=target===5?6:5;
