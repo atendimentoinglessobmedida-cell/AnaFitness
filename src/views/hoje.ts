@@ -92,8 +92,14 @@ export function renderHoje(v: HTMLElement) {
     : '<button class="button" style="width:100%;min-height:56px;font-size:18px" data-hoje-done="' + cur.ei + '">✓ Concluí este exercício</button>';
   const rest = infos.filter(i => i !== cur && !i.done).map(i => '<li>' + esc(i.name) + ' · ' + esc(i.dose) + (i.strength ? ' · descanso entre séries: ' + esc(i.interval) : '') + (sess.skip[i.key] ? ' (pulado)' : '') + '</li>').join('');
   v.innerHTML = head + '<section class="card" style="text-align:center"><span class="tag">Exercício ' + (doneCount + 1) + ' de ' + infos.length + '</span><h3 style="font-size:22px;margin:10px 0 4px">' + esc(cur.name) + '</h3><p>' + esc(cur.dose) + (cur.strength ? ' · séries feitas: ' + n + '/' + cur.sets : '') + '</p>' + (cur.strength ? '<p class="muted">Descanso entre séries: ' + esc(cur.interval) + '</p>' : '') + ctl + (cur.strength?effortFields:'') + (cur.strength?'<form data-hoje-metrics="'+cur.ei+'" style="text-align:left"><div class="edit-fields"><label>Séries<input name="sets" inputmode="numeric" type="number" min="1" max="30" required value="'+cur.sets+'"></label><label>Repetições<input name="reps" inputmode="numeric" required value="'+esc(cur.reps)+'"></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="'+esc(cur.load)+'"></label></div><button class="button ghost" type="submit">Salvar ajustes</button></form>':'') + action + '<p id="hoje-timer" role="timer">' + esc(timerText()) + '</p><button class="button ghost" data-hoje-skiprest="1"' + (timerText() ? '' : ' hidden') + '>Pular descanso</button> <button class="button ghost" data-hoje-skip="' + cur.ei + '">Pular exercício</button><p class="muted"><a href="https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' exercício execução correta') + '" target="_blank" rel="noopener noreferrer">▷ Ver técnica</a>' + '</p></section>' + (rest ? '<details class="ana-week-help"><summary>Próximos exercícios</summary><ol>' + rest + '</ol></details>' : '') + '<p><button class="button ghost" data-tab="plano">Sair do modo treino</button></p>';
+  const b=v.querySelector<HTMLButtonElement>('[data-hoje-set]');
+  if(b){
+    const when=new Date(weekKey()+'T12:00:00Z');when.setUTCDate(when.getUTCDate()+di);
+    attach(b,cur.name,()=>Object.values(productData().series),when.toISOString().slice(0,10),()=>next,cur.sets,Number(String(cur.reps).split('–').pop())||0,hasLoad?loadNum:null);
+  }
 }
 
+import {attach,type Line} from '../trainingKit';
 function countSets(key:string,session:Session) {
  const prefix=key+':set:';
  return Math.max(session.sets[key]??0,...Object.values(productData().series).filter(item=>item.id.startsWith(prefix)).map(item=>item.number));
@@ -128,8 +134,9 @@ export function registerHoje(render: () => void) {
       if(form&&!form.reportValidity())return;
       const fields=form?new FormData(form):undefined;
       const sets=numberInput(fields?.get('sets'))??i.sets;
-      const reps=numberInput(fields?.get('reps'))??numberInput(i.reps);
-      const load=numberInput(fields?.get('load'))??numberInput(i.load);
+      const line:Line|undefined=t.dataset.line?JSON.parse(t.dataset.line):undefined;
+      const reps=line?.reps??numberInput(fields?.get('reps'))??numberInput(i.reps);
+      const load=line?.load??numberInput(fields?.get('load'))??numberInput(i.load);
       const n=countSets(i.key,sess)+1;
       if(n>sets){notify('As séries deste exercício já foram registradas.');return;}
       const id=i.key+':set:'+n;
@@ -137,8 +144,9 @@ export function registerHoje(render: () => void) {
       const card=t.closest('section');
       const effort=card?readSetEffort(card):{};
       if(!effort)return;
-      const entry={...effort,id,week:weekKey(),day:di,exerciseId:rowId(planForDay(di)[i.ei]),name:i.name,reps,load,number:n,at:new Date().toISOString()};
+      const entry={...effort,...line,id,week:weekKey(),day:di,exerciseId:rowId(planForDay(di)[i.ei]),name:i.name,reps,load,number:n,at:new Date().toISOString()};
       if(!commitProduct({...product,series:{...product.series,[id]:entry}}))return;
+      delete t.dataset.line;
       sess.sets[i.key]=n;
       let lastOfAll=false;
       if(n>=sets){
