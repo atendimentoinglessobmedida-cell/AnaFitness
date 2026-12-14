@@ -1,6 +1,8 @@
 import { renderHistorico } from './views/historico';
 import { renderDesafioPeso } from './views/desafioPeso';
 import { renderAgenda } from './views/agenda';
+import {launch} from './trainingKit';
+import {activePlan} from './planState';
 import {productData} from './productStorage';
 import {renderProduct,initProductCloud} from './productView';
 import './pwa';
@@ -96,7 +98,10 @@ function render() {
   if (state.tab === 'cargas') renderLoads(v);
   if (state.tab === 'conquistas') v.innerHTML = productData().gamification?rewards46():'<section class="card"><p>Motivação desativada.</p><button data-tab="produto" class="button">Abrir preferências</button></section>';
   if (state.tab === 'lipedema') renderLipedema(v!);
-  if (state.tab === 'inicio') renderInicio(v);
+  if (state.tab === 'inicio'){
+    renderInicio(v);
+    launch(v,'anafitness',()=>Object.values(productData().series),()=>activePlan()[getSelectedDay()][2].map(x=>x.join(' · ')).join('\n'));
+  }
   if (state.tab === 'desafio-peso') renderDesafioPeso(v);
   if (state.tab === 'agenda') renderAgenda(v);
   if (state.tab === 'historico') renderHistorico(v);
