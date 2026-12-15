@@ -452,3 +452,37 @@ header.ana-home-header p { color: #f0e1f5; padding-top: 6px; }
   .ana-home-feature .ana-home-open { transition: background-color .18s ease, transform .18s ease; }
   .ana-home-feature .ana-home-open:hover { background: #f1d5fc; transform: translateY(-2px); }
 }
+
+/* Accessible controls and feedback */
+:is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open) {
+  min-block-size: 44px;
+  scroll-margin-block: 5rem;
+  overflow-wrap: anywhere;
+}
+:is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):focus-visible {
+  outline: 3px solid #793583;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+:is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+  text-decoration: underline;
+  text-underline-offset: .23em;
+}
+.plan-day-nav { scroll-padding-inline: .75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open) { transition: box-shadow 150ms ease, translate 150ms ease, background-color 150ms ease; }
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):not(:disabled):active { translate: 0 1px; }
+}
+@media (hover: hover) {
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):not(:disabled):not(:focus-visible):hover { box-shadow: 0 3px 10px #79358330, inset 0 -2px #793583; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open), :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open)::before, :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open)::after { animation: none !important; transition: none !important; }
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):hover { transform: none !important; }
+}
+@media (forced-colors: active) {
+  :is(.plan-day-nav button, .days button, .ana-home-feature .ana-home-open):focus-visible { outline-color: Highlight; }
+}
+.plan-day-nav button { min-inline-size: 44px; }
+.ana-home-feature .ana-home-open { min-height: 48px; }
+@media (max-width: 380px) { .plan-day-nav { flex-wrap: wrap; row-gap: 8px; } }
