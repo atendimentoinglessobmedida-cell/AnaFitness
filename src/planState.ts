@@ -1,4 +1,5 @@
 import { state } from './state';
+import { applyRecesso } from './data/planoRecesso';
 import { weeks, weekGoals, loadAt, strengthOptions, strengthOptionsStart, type PlanDay } from './data/plano';
 import { planForWeek, stableKey } from './migrations';
 export const weekendCardioStart = weeks[1];
@@ -63,7 +64,24 @@ export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
   }
  }
 
- return p;
+ // Só troca o plano padrão. A semana aprovada é tratada acima; registros e
+ // rascunhos locais continuam exibidos na sessão original.
+ const week=weekKey();
+ const edits=[...Object.keys(state.exerciseEdits),...Object.keys(state.weekChecks)];
+ const recorded=Object.values(state.productV2?.series??{});
+ let draftKeys:string[]=[];
+ try{
+  const drafts:unknown=JSON.parse(sessionStorage.getItem('fitness46-ana-metric-drafts-v1')??'[]');
+  if(Array.isArray(drafts))draftKeys=drafts.map(row=>String(row?.[0]??''));
+ }catch{/* O navegador pode indisponibilizar armazenamento de sessão. */}
+ return applyRecesso(week,p,day=>{
+  const prefix=week+':'+day+':';
+  return !!swaps?.some(([from,to])=>from===day||to===day)||
+   !!state.extraExercises[week+':'+day]?.length||
+   edits.some(key=>key.startsWith(prefix))||
+   recorded.some(set=>set.week===week&&set.day===day)||
+   draftKeys.some(key=>key.includes(':'+prefix));
+ });
 };
 export const editKey =(di:number,ei:number)=>stableKey(weekKey(),di,planForDay(di)[ei]);
 export const extraKey =(di:number)=>weekIndex===0?String(di):weekKey()+':'+di;
