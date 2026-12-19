@@ -21,17 +21,21 @@ const full:Session=['Corpo inteiro',[
  ['Chest press na máquina','2 × 10–12'],['Remada com apoio para o peito','2 × 10–12'],
 ],'Aqueça 5 min. Na primeira volta à academia, mantenha leve; não tente compensar treinos nem aumentar a carga.'];
 const plans:Record<string,Partial<Record<number,Session>>>={
- '2026-12-14':{6:['Descanso',[],'Sem treino obrigatório. Caminhada curta e confortável, se quiser.']},
+ '2026-12-14':{6:['Descanso',[],'Dia livre, sem treino.']},
  '2026-12-21':{
-  0:['Caminhada e mobilidade sem equipamento',[
-   ['Caminhada leve','15–25 min, ritmo conversável'],['Mobilidade de tornozelos sentada','2 × 10 por lado'],
-  ],'Se estiver cansada, faça somente mobilidade ou descanse.'],
-  1:['Circuito leve sem equipamento · opcional',[
-   ['Sentar e levantar de cadeira firme','2 × 8–10'],['Ponte de glúteos','2 × 10–12'],
-   ['Flexão na parede','2 × 8–10'],['Mobilidade de tornozelos sentada','2 × 10 por lado'],
-  ],'Faça apenas se estiver confortável. Sem saltos, sem falha e com pausas entre exercícios.'],
-  2:['Descanso · mobilidade opcional',[],'Se quiser, faça 5–10 min de mobilidade à tarde. Academia não é necessária neste dia.'],
-  3:off,4:off,5:full,6:off,
+  0:['Praia · caminhada, trote e core',[
+   ['Caminhada leve','5 min'],['Caminhada ritmada','5 × 3 min: 1 min de trote leve opcional + 2 min caminhando'],
+   ['Caminhada leve de volta','3 min'],['Dead bug','2 × 8 por lado'],
+  ],'Piso firme e plano. Pode caminhar o tempo todo em ritmo de conversa.'],
+  1:['Praia · funcional e core',[
+   ['Caminhada leve','5 min'],['Agachamento curto','2 × 10'],['Flexão na parede','2 × 8'],
+   ['Ponte de glúteos','2 × 12'],['Bird dog','2 × 8 por lado'],['Prancha com joelhos apoiados','2 × 15 s'],
+  ],'Peso corporal, sem saltos. Descanse 45–60 s entre séries.'],
+  2:['Praia · cardio leve e core',[
+   ['Caminhada leve','5 min'],['Caminhada ou trote','5 × 3 min: 30 s de trote opcional + 2 min e 30 s de caminhada'],
+   ['Caminhada de volta','3 min'],['Dead bug','2 × 6 por lado'],
+  ],'Mantenha o ritmo confortável em piso plano. Pode substituir o trote por caminhada.'],
+  3:lower,4:off,5:upper,6:off,
  },
  '2026-12-28':{0:lower,1:upper,2:bike,3:off,4:off,5:full,6:off},
  '2027-01-04':{0:lower,1:upper,2:bike},
