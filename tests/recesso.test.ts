@@ -19,3 +19,14 @@ test('protege dia existente e deixa semanas sem recesso intactas',()=>{
  assert.deepEqual(applyRecesso('2027-01-11',base,()=>false),base);
  assert.equal(base[0][1],'Plano original');
 });
+test('Natal: oito movimentos em casa com registros independentes e 3 × 12',()=>{
+ const rows=applyRecesso('2026-12-21',base,()=>false)[4][2];
+ assert.equal(rows.length,8);
+ assert.equal(new Set(rows.map(row=>row[2])).size,8);
+ for(const [name,dose,id] of rows){
+  assert.match(name,/halteres|barra/i);
+  assert.equal(dose,'3 × 12');
+  assert.match(id,/^bracos-natal-/);
+ }
+ assert.equal(applyRecesso('2026-12-21',base,i=>i===4)[4],base[4]);
+});
