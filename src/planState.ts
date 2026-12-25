@@ -76,6 +76,12 @@ export const activePlan = (cardioStart = weekendCardioStart):PlanDay[]=>{
  }catch{/* O navegador pode indisponibilizar armazenamento de sessão. */}
  return applyRecesso(week,p,day=>{
   const prefix=week+':'+day+':';
+  // Manter a ficha de Natal ao ajustar a carga ou marcar uma série dela.
+  const ownKey=prefix+'bracos-natal-';
+  if(week==='2026-12-21'&&day===4&&
+    (edits.some(k=>k.startsWith(ownKey))||draftKeys.some(k=>k.includes(ownKey)))&&
+    !edits.some(k=>k.startsWith(prefix)&&!k.startsWith(ownKey))&&
+    !swaps?.some(([a,b])=>a===day||b===day))return false;
   return !!swaps?.some(([from,to])=>from===day||to===day)||
    !!state.extraExercises[week+':'+day]?.length||
    edits.some(key=>key.startsWith(prefix))||
