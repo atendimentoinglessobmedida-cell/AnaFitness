@@ -1,3 +1,4 @@
+import {coreCircuit,showCoreCircuit} from '../data/coreCircuit';
 import {methodWeek,holidayRest} from '../data/planoRecesso';
 import {reviewWeek} from '../weeklyReview';
 import {availableWeeks,plannedExercise} from '../planState';
@@ -93,6 +94,7 @@ export function renderPlano(v: HTMLElement) {
         </details><details class="exercise-editor"><summary>▶ Demonstração e técnica</summary><p>Consulte o vídeo do movimento e ajuste postura e amplitude conforme sua orientação profissional.</p><p><a href="https://musclewiki.com/exercises" target="_blank" rel="noopener noreferrer">Biblioteca visual MuscleWiki ↗</a> · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' execução correta exercício')}" target="_blank" rel="noopener noreferrer">Buscar demonstração específica ↗</a></p><small>Referências externas; interrompa se houver dor ou piora do inchaço.</small></details><div class="plan-exercise-links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(name + ' exercício musculação execução')}" target="_blank" rel="noopener noreferrer">▧ Imagens</a><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' exercício execução correta')}" target="_blank" rel="noopener noreferrer">▷ Vídeos</a></div></article>`; }).join('')}</div>
       ${!(week==='2026-12-28'||week==='2026-12-21'&&di===6)?`<details class="ana-week-help"><summary>Videoaulas opcionais</summary>${pelotonDayHTML(di)}</details>`:''}
       <div class="plan-finish"><span>🚲</span><div><strong>Para finalizar</strong><p>${esc(finish)}</p></div></div></section>
+      ${showCoreCircuit(week,di)?`<details class="card"><summary>Circuito de core em casa · opcional</summary><p>Complementar e reutilizável, sem substituir a ficha do dia. ${esc(coreCircuit.rounds)}. Faça na ordem, sem pausa entre movimentos (ou descanse quando precisar). ${esc(coreCircuit.interval)}.</p><ol>${coreCircuit.exercises.map(x=>'<li><strong>'+esc(x.name)+' · '+esc(x.dose)+'</strong><br><small>'+esc(x.technique)+'</small></li>').join('')}</ol><p>Qualidade antes de velocidade. Pare se houver dor ou desconforto; não faça em dia de descanso nem compense treino perdido.</p><button class="button ghost" data-tab="treinos">Registrar atividade realizada</button></details>`:''}
       <details class="card"><summary>Adicionar exercício manualmente</summary>
         <form id="add-exercise-form">
           <label>Nome do exercício<input name="name" required></label>
