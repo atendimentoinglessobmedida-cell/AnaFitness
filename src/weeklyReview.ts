@@ -7,5 +7,12 @@ export function reviewWeek(rows:Row[],week:string){
  const prior=rows.filter(r=>r.week===prevDate.toISOString().slice(0,10)&&Number.isFinite(r.load)&&Number.isFinite(r.reps)&&(r.reps??0)>0);
  const groups:Record<string,number>={};for(const r of current){const group=category(r.name);groups[group]=(groups[group]??0)+1;}
  const compared=[...new Set(current.map(r=>r.name))].filter(n=>prior.some(r=>r.name===n));
- return new Set(current.map(r=>r.day)).size+' dias com séries válidas · '+current.length+' séries registradas ('+Object.entries(groups).map(([k,v])=>k+': '+v).join(' · ')+'). Semana anterior: '+prior.length+' séries válidas. '+compared.length+' exercícios registrados nas duas semanas; compare kg × repetições e reserva, sem inferir melhora automática.';
+ const comparisons=compared.slice(0,3).flatMap(name=>{
+  const matches=current.filter(r=>r.name===name).flatMap(a=>prior.filter(b=>b.name===name&&b.reps===a.reps).map(b=>({a,b})));
+  if(!matches.length)return [];
+  const best=matches.reduce((m,p)=>(p.a.load??0)>(m.a.load??0)?p:m);
+  const previous=Math.max(...matches.filter(p=>p.a.reps===best.a.reps).map(p=>p.b.load??0));
+  return [name+': '+previous+' → '+best.a.load+' kg × '+best.a.reps+' reps'];
+ });
+ return new Set(current.map(r=>r.day)).size+' dias com séries válidas · '+current.length+' séries registradas ('+Object.entries(groups).map(([k,v])=>k+': '+v).join(' · ')+'). Semana anterior: '+prior.length+' séries válidas. '+compared.length+' exercícios registrados nas duas semanas; compare kg × repetições e reserva, sem inferir melhora automática.'+(comparisons.length?' Exemplo(s) a mesmas repetições (confirme equipamento): '+comparisons.join(' · ')+'.':'');
 }
