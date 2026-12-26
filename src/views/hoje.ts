@@ -1,3 +1,4 @@
+import {holidayRest} from '../data/planoRecesso';
 import {effortFields,readSetEffort} from '../effortInput';
 import {commitProduct,productData} from '../productStorage';
 import {numberInput,isPersonalRecord} from '../productWeek';
@@ -58,6 +59,10 @@ const timerText = () => { const r = Math.ceil((restEnd - Date.now()) / 1000); re
 export function renderHoje(v: HTMLElement) {
   const di = getSelectedDay();
   const [day, title] = activePlan()[di];
+  if(holidayRest(weekKey(),di)){
+    v.innerHTML='<section class="card"><h2>01/01 · Descanso</h2><p>Academia fechada. Não compense a sessão; histórico e ficha aprovada continuam disponíveis.</p><button class="button ghost" data-tab="plano">Meu treino</button></section>';
+    return;
+  }
   const sess = readSession();
   const infos = planForDay(di).map((_, ei) => info(di, ei));
   const doneCount = infos.filter(i => i.done).length;
