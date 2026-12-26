@@ -91,7 +91,7 @@ export function renderPlano(v: HTMLElement) {
             <button class="button" type="submit">Salvar exercício</button>
           </form>
         </details><details class="exercise-editor"><summary>▶ Demonstração e técnica</summary><p>Consulte o vídeo do movimento e ajuste postura e amplitude conforme sua orientação profissional.</p><p><a href="https://musclewiki.com/exercises" target="_blank" rel="noopener noreferrer">Biblioteca visual MuscleWiki ↗</a> · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' execução correta exercício')}" target="_blank" rel="noopener noreferrer">Buscar demonstração específica ↗</a></p><small>Referências externas; interrompa se houver dor ou piora do inchaço.</small></details><div class="plan-exercise-links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(name + ' exercício musculação execução')}" target="_blank" rel="noopener noreferrer">▧ Imagens</a><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' exercício execução correta')}" target="_blank" rel="noopener noreferrer">▷ Vídeos</a></div></article>`; }).join('')}</div>
-      ${!method?`<details class="ana-week-help"><summary>Videoaulas opcionais</summary>${pelotonDayHTML(di)}</details>`:''}
+      ${!(week==='2026-12-28'||week==='2026-12-21'&&di===6)?`<details class="ana-week-help"><summary>Videoaulas opcionais</summary>${pelotonDayHTML(di)}</details>`:''}
       <div class="plan-finish"><span>🚲</span><div><strong>Para finalizar</strong><p>${esc(finish)}</p></div></div></section>
       <details class="card"><summary>Adicionar exercício manualmente</summary>
         <form id="add-exercise-form">
