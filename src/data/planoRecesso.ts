@@ -38,7 +38,7 @@ const upperB:Session=['Superiores B + core',[
  ['Rosca bíceps com halteres','2 × 12'],['Tríceps na polia','2 × 12'],['Abdominal na máquina','2 × 12'],
 ],'Descanse 60–90 s (core 45–60 s); sem falha. Se o exercício estiver ocupado, use o equivalente apoiado e não duplique. Se houver sintomas, reduza ou descanse.'];
 const newYear:Session=['Descanso · academia fechada',[],'1º de janeiro: descanso programado. Sem aula funcional, força ou cardio obrigatório.'];
-export const methodWeek=(week:string,day:number)=>week==='2026-12-21'&&day===6||week==='2026-12-28';
+export const methodWeek=(week:string,day:number)=>week==='2026-12-21'&&day===6||week>='2026-12-28';
 export const holidayRest=(week:string,day:number)=>week==='2026-12-28'&&day===4;
 const plans:Record<string,Partial<Record<number,Session>>>={
  '2026-12-14':{6:['Descanso',[],'Dia livre, sem treino.']},
