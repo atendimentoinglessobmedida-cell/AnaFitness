@@ -1,3 +1,5 @@
+import {methodWeek,holidayRest} from '../data/planoRecesso';
+import {reviewWeek} from '../weeklyReview';
 import {availableWeeks,plannedExercise} from '../planState';
 import {exerciseRest} from '../exerciseRest';
 import { state } from '../state';
@@ -33,7 +35,7 @@ function weekGoalHTML() {
 }
 export function renderPlano(v: HTMLElement) {
     const week = weekKey();
-    const restDay = Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
+    const restDay = holidayRest(week,4) ? 4 : Number.isInteger(state.weekRestDays[week]) ? state.weekRestDays[week] : defaultRest();
     const now = new Date(); const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
     const isToday = (i:number) => {const d = new Date(week+'T00:00:00'); d.setDate(d.getDate()+i); return d.getTime()===today.getTime();};
     const planDates=datesForWeek(); const plan=activePlan();
@@ -42,10 +44,15 @@ export function renderPlano(v: HTMLElement) {
     const di = selectedPlanDay;
     const [day, title, , finish] = plan[di];
     const items = planForDay(di);
+    const review = reviewWeek(Object.values(state.productV2?.series??{}),week);
+    const method=methodWeek(week,di);
+    const holiday=holidayRest(week,di);
     const dayCompleted = items.filter((_, ei) => state.weekChecks[editKey(di,ei)]).length;
     const duration=week==='2026-12-14'?['40–50','45–55','30–40','65–80','30–40','70–85','25–40'][di]:'40–50';
     v.innerHTML = `<section class="plan-hero"><div class="plan-eyebrow">MEU TREINO</div><h2>Semana ${planDates[0]} a ${planDates[6]} 💜</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button ghost" data-week-shift="-1" ${weekIndex===0?'disabled':''}>← Anterior</button><button class="button ghost" data-week-shift="1" ${weekIndex===availableWeeks().length-1?'disabled':''}>Próxima →</button></div><div class="plan-progress"><div class="plan-progress-top"><span>Progresso da semana</span><strong>${completed} de ${count} exercícios</strong></div><div class="plan-track"><span style="width:${Math.round(100 * completed / Math.max(1,count))}%"></span></div></div></section>
       <button class="button" data-tab="hoje" style="width:100%;min-height:52px;margin:8px 0;font-size:17px">▶ Iniciar treino de hoje</button>
+      ${holiday?'<p class="notice">01/01 · Academia fechada: descanso. Fichas já aprovadas e histórico permanecem salvos.</p>':''}
+      ${method?`<details class="ana-week-help"><summary>Revisão semanal pelos resultados</summary><p>Meta: consistência e recuperação, não aumentar carga à força. Registre cada série (kg, repetições e reserva), no mesmo equipamento.</p><p>${esc(review)}</p><p>Revisão: compare registros da semana anterior e avalie sono, energia, dor e inchaço. Escolha até 3 ajustes: manter/reduzir carga diante de sintomas; progredir primeiro em repetições somente se duas sessões comparáveis e confortáveis; reduzir volume ou trocar exercício se a recuperação piorar. Priorize orientação do personal.</p><p>Alimentação: antes, faça um lanche/refeição habitual que tolere; depois, refeição com proteína, carboidrato e água. Não é dieta prescrita.</p></details>`:''}
       <details class="ana-week-help"><summary>Meta e orientações</summary>${weekGoalHTML()}</details>
       <details class="ana-week-help"><summary>Cargas de referência e segurança · ver mais</summary><p>Estimativas iniciais para ajustar no treino, não médias comprovadas para dois anos de prática. Os valores em kg variam entre máquinas. No leg press, conte somente as anilhas adicionadas no total; nos halteres, confira a indicação por halter. Ajuste com o profissional para terminar as séries com 2–3 repetições em reserva e sem dor. Com piora de dor cervical ou inchaço, reduza a carga ou interrompa. Seus valores salvos têm prioridade.</p></details>
       <div class="plan-day-nav" role="group" aria-label="Selecionar dia de treino">${plan.map(([_d], i) => `<button type="button" data-plan-day="${i}" class="${i === di ? 'selected' : ''}" aria-pressed="${i === di}"><span>${['SEG','TER','QUA','QUI','SEX','SÁB','DOM'][i]}</span><strong>${planDates[i]}</strong>${isToday(i)?'<small aria-label="Hoje">Hoje</small>':''}</button>`).join('')}</div>
@@ -66,7 +73,7 @@ export function renderPlano(v: HTMLElement) {
         const loadUnit = edit.loadUnit || (reference ? reference[1] : 'kg');
         name = edit.name || name;
         dose = ownEdit?.dose || (key.includes(":bracos-natal-") ? dose : undefined) || (prior?.sets && prior?.reps ? prior.sets+' × '+prior.reps : prior?.dose) || dose;
-        const progression=weekKey()>='2026-11-30'&&weekKey()<='2027-02-22'&&!isDeload()&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
+        const progression=!method&&weekKey()>='2026-11-30'&&weekKey()<='2027-02-22'&&!isDeload()&&!ownEdit&&prior?.previousCompleted&&Number.isInteger(Number(prior.reps))&&Number(prior.reps)>=8&&Number(prior.reps)<=15&&Number(prior.load)>0&&!/abdominal|prancha/i.test(name);
         const nextReps=String(Math.min(15,Number(prior?.reps||12)+1));
         return `<article class="plan-exercise ${checked ? 'is-done' : ''}"><label class="plan-exercise-main"><input type="checkbox" data-plan-check="${key}" ${checked ? 'checked' : ''}><span class="plan-exercise-info"><strong>${esc(name)}</strong>${strength?'':`<small>${esc(dose)}</small>`}<span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"><span class="tag">Séries: ${esc((key.includes(":bracos-natal-") ? ownEdit?.sets : edit.sets) || (String(dose).match(/^(\d+)\s*[×x]/)||[])[1] || '—')}</span><span class="tag">Repetições: ${esc((key.includes(":bracos-natal-") ? ownEdit?.reps : edit.reps) || (String(dose).match(/^[0-9]+\s*[×x]\s*([^,]+)/)||[])[1] || '—')}</span><span class="tag">Carga: ${load !== '' ? esc(load)+' kg · '+esc(loadUnit.replace(/^kg\s*/i,'')) : '—'}${sug ? ' (sugerida)' : (!hasSavedLoad && load !== '' ? (weekIndex>0&&goalPct()!==1 ? ' (meta da semana)' : ' (referência)') : '')}</span>${strength?`<span class="tag">Descanso entre séries: ${esc(interval)}</span>`:''}${weekIndex>0&&reference&&goalPct()!==1?`<span class="tag">Meta: ${goalLoad(reference[0])} kg</span>`:''}</span></span></label>
          ${progression?`<details class="exercise-editor"><summary>Progressão opcional</summary><p>Último exercício marcado como concluído. ${Number(prior.reps)<15?'Sugestão: '+nextReps+' repetições com a mesma carga.':'Sugestão: manter as repetições e a carga tolerada.'} Não há registro suficiente para confirmar facilidade ou recuperação.</p><form data-progression="${editKey(di,ei)}"><input type="hidden" name="name" value="${esc(name)}"><input type="hidden" name="sets" inputmode="numeric" value="${esc(edit.sets||'3')}"><input type="hidden" name="loadUnit" value="${esc(loadUnit)}"><input type="hidden" name="interval" value="${esc(interval)}"><label>Repetições<input name="reps" inputmode="numeric" value="${nextReps}" required></label><label>Carga (kg)<input name="load" inputmode="decimal" type="number" min="0" step="any" value="${esc(load)}" required></label><label><input type="checkbox" required> Completei o treino anterior com boa técnica, 2–3 repetições em reserva e sem piora de sintomas.</label><button class="button" type="submit">Aprovar ajuste</button></form></details>`:''}
@@ -84,7 +91,7 @@ export function renderPlano(v: HTMLElement) {
             <button class="button" type="submit">Salvar exercício</button>
           </form>
         </details><details class="exercise-editor"><summary>▶ Demonstração e técnica</summary><p>Consulte o vídeo do movimento e ajuste postura e amplitude conforme sua orientação profissional.</p><p><a href="https://musclewiki.com/exercises" target="_blank" rel="noopener noreferrer">Biblioteca visual MuscleWiki ↗</a> · <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' execução correta exercício')}" target="_blank" rel="noopener noreferrer">Buscar demonstração específica ↗</a></p><small>Referências externas; interrompa se houver dor ou piora do inchaço.</small></details><div class="plan-exercise-links"><a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(name + ' exercício musculação execução')}" target="_blank" rel="noopener noreferrer">▧ Imagens</a><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' exercício execução correta')}" target="_blank" rel="noopener noreferrer">▷ Vídeos</a></div></article>`; }).join('')}</div>
-      <details class="ana-week-help"><summary>Videoaulas opcionais</summary>${pelotonDayHTML(di)}</details>
+      ${!(week==='2026-12-28'||week==='2026-12-21'&&di===6)?`<details class="ana-week-help"><summary>Videoaulas opcionais</summary>${pelotonDayHTML(di)}</details>`:''}
       <div class="plan-finish"><span>🚲</span><div><strong>Para finalizar</strong><p>${esc(finish)}</p></div></div></section>
       <details class="card"><summary>Adicionar exercício manualmente</summary>
         <form id="add-exercise-form">

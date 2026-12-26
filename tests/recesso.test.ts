@@ -30,3 +30,10 @@ test('Natal: oito movimentos em casa com registros independentes e 3 × 12',()=>
  }
  assert.equal(applyRecesso('2026-12-21',base,i=>i===4)[4],base[4]);
 });
+
+test('27/12 a 03/01, descanso absoluto de 01/01 e recuperação',()=>{
+ assert.match(recessoDay('2026-12-21',6)?.[0]??'',/Recuperação/);
+ assert.match(recessoDay('2026-12-28',4)?.[0]??'',/academia fechada/);
+ assert.deepEqual(recessoDay('2026-12-28',4)?.[1],[]);
+ for(const d of [0,1,2,3,5,6])assert.ok(recessoDay('2026-12-28',d)?.[1].length);
+});
