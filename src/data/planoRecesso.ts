@@ -64,7 +64,7 @@ const plans:Record<string,Partial<Record<number,Session>>>={
   'Aqueça 5 min. Descanse 60–90 s. Deixe 2–3 repetições em reserva. Registre kg por halter ou o total da barra com anilhas.'],
   5:upper,6:recovery,
  },
- '2026-12-28':{0:lower,1:upperA,2:lower,3:upperA,4:newYear,5:upperB,6:recovery},
+ '2026-12-28':{0:lower,1:upperA,2:upperA,3:lower,4:newYear,5:upperB,6:recovery},
  '2027-01-04':{0:lower,1:upper,2:bike},
 };
 export const recessoDay = (week:string,day:number)=>plans[week]?.[day];
