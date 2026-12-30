@@ -38,6 +38,6 @@ test('27/12 a 03/01, descanso absoluto de 01/01 e recuperação',()=>{
  for(const d of [0,1,2,3,5,6])assert.ok(recessoDay('2026-12-28',d)?.[1].length);
 });
 
-test('30 e 31/12 repetem as fichas completas de segunda e terça',()=>{
- for(const day of [2,3])assert.deepEqual(recessoDay('2026-12-28',day),recessoDay('2026-12-28',day-2));
+test('30 e 31/12 repetem as fichas completas de terça e segunda',()=>{
+ for(const day of [2,3])assert.deepEqual(recessoDay('2026-12-28',day),recessoDay('2026-12-28',3-day));
 });
