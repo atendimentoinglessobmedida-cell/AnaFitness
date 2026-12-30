@@ -20,11 +20,6 @@ const recovery:Session=['Recuperação ativa',[
  ['Mobilidade de tornozelos sentada','2 × 10 por lado'],
  ['Mobilidade suave de quadril','2 × 8 por lado'],
 ],'Opcional; se cansada, descanse. Sem corrida ou saltos, nem compensar sessões anteriores.'];
-const lowerB:Session=['Inferiores B',[
- ['Bicicleta ergométrica — aquecimento','5 min, leve'],
- ['Cadeira flexora','2 × 10–12'],['Leg press 45°','2 × 10–12'],
- ['Glúteo na máquina','2 × 12'],['Cadeira abdutora','2 × 12'],['Panturrilha na máquina','2 × 12'],
-],'Use carga tolerada, 2–3 repetições em reserva; 90–120 s no leg press, 60–90 s nos acessórios. Alternativa: ponte de glúteos no solo em vez da máquina.'];
 const upperA:Session=['Superiores A',[
  ['Bicicleta ergométrica — aquecimento','5 min, leve'],
  ['Chest press na máquina','2 × 10–12'],['Puxada frontal neutra','2 × 10–12'],
@@ -69,7 +64,7 @@ const plans:Record<string,Partial<Record<number,Session>>>={
   'Aqueça 5 min. Descanse 60–90 s. Deixe 2–3 repetições em reserva. Registre kg por halter ou o total da barra com anilhas.'],
   5:upper,6:recovery,
  },
- '2026-12-28':{0:lower,1:upperA,2:bike,3:lowerB,4:newYear,5:upperB,6:recovery},
+ '2026-12-28':{0:lower,1:upperA,2:lower,3:upperA,4:newYear,5:upperB,6:recovery},
  '2027-01-04':{0:lower,1:upper,2:bike},
 };
 export const recessoDay = (week:string,day:number)=>plans[week]?.[day];
